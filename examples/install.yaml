@@ -1,0 +1,6 @@
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-langfuse
+spec:
+  package: xpkg.crossplane.io/crossplane/provider-langfuse:v0.1.0

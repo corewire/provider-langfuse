@@ -1,0 +1,9 @@
+apiVersion: langfuse.langfuse.crossplane.io/v1alpha1
+kind: Organization
+metadata:
+  name: e2e-organization
+spec:
+  providerConfigRef:
+    name: default
+  forProvider:
+    name: E2E Organization

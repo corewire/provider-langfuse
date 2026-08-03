@@ -1,0 +1,2 @@
+examples/cluster/langfuse/v1alpha1/organization-e2e.yaml
+examples/cluster/organization/v1alpha1/apikey-e2e.yaml
