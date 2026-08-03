@@ -1,0 +1,148 @@
+name: langfuse/langfuse
+resources:
+    langfuse_organization Resource - Langfuse:
+        subCategory: ""
+        name: langfuse_organization Resource - Langfuse
+        title: langfuse_organization Resource - Langfuse
+        argumentDocs:
+            id: (String) The ID of this resource.
+            metadata: (Map of String) Metadata for the organization as key-value pairs.
+            name: (String) The display name of the organization.
+        importStatements: []
+    langfuse_organization_api_key Resource - Langfuse:
+        subCategory: ""
+        name: langfuse_organization_api_key Resource - Langfuse
+        title: langfuse_organization_api_key Resource - Langfuse
+        argumentDocs:
+            id: (String) The ID of this resource.
+            organization_id: (String) The Langfuse organization the key belongs to.
+            public_key: (String, Sensitive) The public value of the API key (only returned at creation time).
+            secret_key: (String, Sensitive) The secret value of the API key (only returned at creation time).
+        importStatements: []
+    langfuse_organization_membership:
+        subCategory: ""
+        description: Manages membership in a Langfuse organization.
+        name: langfuse_organization_membership
+        title: langfuse_organization_membership Resource - Langfuse
+        examples:
+            - name: admin_user
+              manifest: |-
+                {
+                  "email": "admin@example.com",
+                  "organization_private_key": "${langfuse_organization_api_key.example_org_key.secret_key}",
+                  "organization_public_key": "${langfuse_organization_api_key.example_org_key.public_key}",
+                  "role": "ADMIN"
+                }
+              references:
+                organization_private_key: langfuse_organization_api_key.example_org_key.secret_key
+                organization_public_key: langfuse_organization_api_key.example_org_key.public_key
+              dependencies:
+                langfuse_organization.example_org: |-
+                    {
+                      "metadata": {
+                        "department": "engineering",
+                        "region": "us-east-1"
+                      },
+                      "name": "My Organization"
+                    }
+                langfuse_organization_api_key.example_org_key: |-
+                    {
+                      "organization_id": "${langfuse_organization.example_org.id}"
+                    }
+            - name: member_user
+              manifest: |-
+                {
+                  "email": "member@example.com",
+                  "organization_private_key": "${langfuse_organization_api_key.example_org_key.secret_key}",
+                  "organization_public_key": "${langfuse_organization_api_key.example_org_key.public_key}",
+                  "role": "MEMBER"
+                }
+              references:
+                organization_private_key: langfuse_organization_api_key.example_org_key.secret_key
+                organization_public_key: langfuse_organization_api_key.example_org_key.public_key
+              dependencies:
+                langfuse_organization.example_org: |-
+                    {
+                      "metadata": {
+                        "department": "engineering",
+                        "region": "us-east-1"
+                      },
+                      "name": "My Organization"
+                    }
+                langfuse_organization_api_key.example_org_key: |-
+                    {
+                      "organization_id": "${langfuse_organization.example_org.id}"
+                    }
+            - name: viewer_user
+              manifest: |-
+                {
+                  "email": "viewer@example.com",
+                  "organization_private_key": "${langfuse_organization_api_key.example_org_key.secret_key}",
+                  "organization_public_key": "${langfuse_organization_api_key.example_org_key.public_key}",
+                  "role": "VIEWER"
+                }
+              references:
+                organization_private_key: langfuse_organization_api_key.example_org_key.secret_key
+                organization_public_key: langfuse_organization_api_key.example_org_key.public_key
+              dependencies:
+                langfuse_organization.example_org: |-
+                    {
+                      "metadata": {
+                        "department": "engineering",
+                        "region": "us-east-1"
+                      },
+                      "name": "My Organization"
+                    }
+                langfuse_organization_api_key.example_org_key: |-
+                    {
+                      "organization_id": "${langfuse_organization.example_org.id}"
+                    }
+        argumentDocs:
+            email: (String) The email address of the user to invite.
+            id: (String) The unique identifier of the membership.
+            organization_private_key: (String, Sensitive) Organization private key to authenticate the call.
+            organization_public_key: (String, Sensitive) Organization public key to authenticate the call.
+            role: '(String) The role to assign to the user. Valid values are: ADMIN, MEMBER, VIEWER.'
+            status: (String) The status of the membership invitation.
+            user_id: (String) The unique identifier of the user.
+            username: (String) The username of the user.
+        importStatements: []
+    langfuse_project:
+        subCategory: ""
+        name: langfuse_project
+        title: langfuse_project Resource - Langfuse
+        examples:
+            - name: my_project
+              manifest: |-
+                {
+                  "name": "My Project",
+                  "organization_id": "${local.langfuse_organization_id}",
+                  "organization_private_key": "${local.langfuse_secret_key}",
+                  "organization_public_key": "${local.langfuse_public_key}"
+                }
+              references:
+                organization_id: local.langfuse_organization_id
+                organization_private_key: local.langfuse_secret_key
+                organization_public_key: local.langfuse_public_key
+        argumentDocs:
+            id: (String) The ID of this resource.
+            metadata: (Map of String) Metadata for the project as key-value pairs.
+            name: (String) The display name of the project.
+            organization_id: (String) The ID of the organization that owns this project.
+            organization_private_key: (String, Sensitive) Organization private key to authenticate the call.
+            organization_public_key: (String, Sensitive) Organization public key to authenticate the call.
+            retention_days: (Number) The retention period for the project in days. If not set, or set with a value of 0, data will be stored indefinitely.
+        importStatements: []
+    langfuse_project_api_key Resource - Langfuse:
+        subCategory: ""
+        name: langfuse_project_api_key Resource - Langfuse
+        title: langfuse_project_api_key Resource - Langfuse
+        argumentDocs:
+            id: (String) The ID of this resource.
+            note: '(String) Optional note for the API key (POST /api/public/projects/{projectId}/apiKeys). Because the Langfuse public API only accepts a note at creation time, changing this attribute forces replacement: the old key is deleted and a new one is created (new id and credentials).'
+            organization_private_key: (String, Sensitive) Organization private key to authenticate the call.
+            organization_public_key: (String) Organization public key to authenticate the call.
+            project_id: (String) The ID of the project the key belongs to.
+            public_key: (String, Sensitive) The public value of the API key (only returned at creation time).
+            secret_key: (String, Sensitive) The secret value of the API key (only returned at creation time).
+        importStatements: []

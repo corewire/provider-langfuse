@@ -1,0 +1,19 @@
+apiVersion: langfuse.m.crossplane.io/v1alpha1
+kind: Membership
+metadata:
+  annotations:
+    meta.upbound.io/example-id: langfuse/v1alpha1/membership
+  labels:
+    testing.upbound.io/example-name: admin_user
+  name: admin-user
+  namespace: crossplane-system
+spec:
+  forProvider:
+    email: admin@example.com
+    organizationPrivateKeySecretRef:
+      key: attribute.secret_key
+      name: example-organization-api-key
+    organizationPublicKeySecretRef:
+      key: attribute.public_key
+      name: example-organization-api-key
+    role: ADMIN

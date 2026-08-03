@@ -1,0 +1,21 @@
+apiVersion: langfuse.m.crossplane.io/v1alpha1
+kind: Project
+metadata:
+  annotations:
+    meta.upbound.io/example-id: langfuse/v1alpha1/project
+  labels:
+    testing.upbound.io/example-name: my_project
+  name: my-project
+  namespace: crossplane-system
+spec:
+  forProvider:
+    name: My Project
+    organizationIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: example
+    organizationPrivateKeySecretRef:
+      key: example-key
+      name: example-secret
+    organizationPublicKeySecretRef:
+      key: example-key
+      name: example-secret
