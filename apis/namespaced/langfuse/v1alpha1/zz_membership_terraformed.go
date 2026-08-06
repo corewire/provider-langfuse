@@ -113,7 +113,7 @@ func (tr *Membership) GetMergedParameters(shouldMergeInitProvider bool) (map[str
 // LateInitialize this Membership using its observed tfState.
 // returns True if there are any spec changes for the resource.
 func (tr *Membership) LateInitialize(attrs []byte) (bool, error) {
-	params := &MembershipParameters_2{}
+	params := &MembershipParameters{}
 	if err := json.TFParser.Unmarshal(attrs, params); err != nil {
 		return false, errors.Wrap(err, "failed to unmarshal Terraform state parameters for late-initialization")
 	}

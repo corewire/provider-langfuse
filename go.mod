@@ -6,7 +6,7 @@ tool golang.org/x/tools/cmd/goimports
 
 require (
 	dario.cat/mergo v1.0.2
-	github.com/Breee/terraform-provider-langfuse v0.0.0-20260803230514-2c7384050a76
+	github.com/Breee/terraform-provider-langfuse v0.0.0-20260804145149-39db49b2a7dd
 	github.com/alecthomas/kingpin/v2 v2.4.0
 	github.com/crossplane/crossplane-runtime/v2 v2.3.3
 	github.com/crossplane/crossplane-tools v0.0.0-20260715161912-60e57f817ad1
@@ -162,3 +162,5 @@ require (
 	sigs.k8s.io/structured-merge-diff/v6 v6.3.2-0.20260122202528-d9cc6641c482 // indirect
 	sigs.k8s.io/yaml v1.6.0 // indirect
 )
+
+replace github.com/Breee/terraform-provider-langfuse => /home/bree/repos/github.com/Breee/terraform-provider-langfuse

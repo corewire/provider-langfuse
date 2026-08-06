@@ -13,7 +13,7 @@ import (
 	v2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 )
 
-type APIKeyInitParameters_2 struct {
+type APIKeyInitParameters struct {
 
 	// Optional note for the API key (POST /api/public/projects/{projectId}/apiKeys). Because the Langfuse public API only accepts a note at creation time, changing this attribute forces replacement: the old key is deleted and a new one is created (new id and credentials).
 	Note *string `json:"note,omitempty" tf:"note,omitempty"`
@@ -37,7 +37,7 @@ type APIKeyInitParameters_2 struct {
 	ProjectIDSelector *v2.NamespacedSelector `json:"projectIdSelector,omitempty" tf:"-"`
 }
 
-type APIKeyObservation_2 struct {
+type APIKeyObservation struct {
 	ID *string `json:"id,omitempty" tf:"id,omitempty"`
 
 	// Optional note for the API key (POST /api/public/projects/{projectId}/apiKeys). Because the Langfuse public API only accepts a note at creation time, changing this attribute forces replacement: the old key is deleted and a new one is created (new id and credentials).
@@ -50,7 +50,7 @@ type APIKeyObservation_2 struct {
 	ProjectID *string `json:"projectId,omitempty" tf:"project_id,omitempty"`
 }
 
-type APIKeyParameters_2 struct {
+type APIKeyParameters struct {
 
 	// Optional note for the API key (POST /api/public/projects/{projectId}/apiKeys). Because the Langfuse public API only accepts a note at creation time, changing this attribute forces replacement: the old key is deleted and a new one is created (new id and credentials).
 	// +kubebuilder:validation:Optional
@@ -81,7 +81,7 @@ type APIKeyParameters_2 struct {
 // APIKeySpec defines the desired state of APIKey
 type APIKeySpec struct {
 	v2.ManagedResourceSpec `json:",inline"`
-	ForProvider            APIKeyParameters_2 `json:"forProvider"`
+	ForProvider            APIKeyParameters `json:"forProvider"`
 	// THIS IS A BETA FIELD. It will be honored
 	// unless the Management Policies feature flag is disabled.
 	// InitProvider holds the same fields as ForProvider, with the exception
@@ -92,13 +92,13 @@ type APIKeySpec struct {
 	// required on creation, but we do not desire to update them after creation,
 	// for example because of an external controller is managing them, like an
 	// autoscaler.
-	InitProvider APIKeyInitParameters_2 `json:"initProvider,omitempty"`
+	InitProvider APIKeyInitParameters `json:"initProvider,omitempty"`
 }
 
 // APIKeyStatus defines the observed state of APIKey.
 type APIKeyStatus struct {
 	v2.ManagedResourceStatus `json:",inline"`
-	AtProvider               APIKeyObservation_2 `json:"atProvider,omitempty"`
+	AtProvider               APIKeyObservation `json:"atProvider,omitempty"`
 }
 
 // +kubebuilder:object:root=true

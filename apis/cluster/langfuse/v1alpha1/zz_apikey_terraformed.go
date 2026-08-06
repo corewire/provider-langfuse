@@ -113,7 +113,7 @@ func (tr *APIKey) GetMergedParameters(shouldMergeInitProvider bool) (map[string]
 // LateInitialize this APIKey using its observed tfState.
 // returns True if there are any spec changes for the resource.
 func (tr *APIKey) LateInitialize(attrs []byte) (bool, error) {
-	params := &APIKeyParameters_2{}
+	params := &APIKeyParameters{}
 	if err := json.TFParser.Unmarshal(attrs, params); err != nil {
 		return false, errors.Wrap(err, "failed to unmarshal Terraform state parameters for late-initialization")
 	}

@@ -36,6 +36,24 @@ Build binary:
 make build
 ```
 
+## Local Dev Smoke Check (Tilt)
+
+After `tilt up` is healthy, apply examples directly:
+
+```console
+kubectl --context kind-provider-langfuse-dev apply -f examples
+```
+
+Verify they reconcile:
+
+```console
+kubectl --context kind-provider-langfuse-dev get organizations.langfuse.crossplane.io
+kubectl --context kind-provider-langfuse-dev describe organization dev-validation-organization-alpha
+kubectl --context kind-provider-langfuse-dev describe organization dev-validation-organization-beta
+```
+
+These examples intentionally do not match Langfuse bootstrap seed values.
+
 ## Report a Bug
 
 For filing bugs, suggesting improvements, or requesting new features, please

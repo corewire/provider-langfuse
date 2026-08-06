@@ -5,9 +5,14 @@ import ujconfig "github.com/crossplane/upjet/v2/pkg/config"
 // Configure configures individual resources by adding custom ResourceConfigurators.
 func Configure(p *ujconfig.Provider) {
 	p.AddResourceConfigurator("langfuse_organization_api_key", func(r *ujconfig.Resource) {
+		r.Kind = "OrganizationAPIKey"
 		r.References["organization_id"] = ujconfig.Reference{
 			Type: "github.com/corewire/provider-langfuse/apis/cluster/langfuse/v1alpha1.Organization",
 		}
+	})
+
+	p.AddResourceConfigurator("langfuse_organization_membership", func(r *ujconfig.Resource) {
+		r.Kind = "OrganizationMembership"
 	})
 
 	p.AddResourceConfigurator("langfuse_project", func(r *ujconfig.Resource) {

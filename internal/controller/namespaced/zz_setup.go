@@ -13,6 +13,8 @@ import (
 	connection "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/connection"
 	membership "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/membership"
 	organization "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/organization"
+	organizationapikey "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/organizationapikey"
+	organizationmembership "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/organizationmembership"
 	project "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/project"
 	providerconfig "github.com/corewire/provider-langfuse/internal/controller/namespaced/providerconfig"
 )
@@ -22,11 +24,11 @@ import (
 func Setup(mgr ctrl.Manager, o controller.Options) error {
 	for _, setup := range []func(ctrl.Manager, controller.Options) error{
 		apikey.Setup,
-		apikey.Setup,
 		connection.Setup,
 		membership.Setup,
-		membership.Setup,
 		organization.Setup,
+		organizationapikey.Setup,
+		organizationmembership.Setup,
 		project.Setup,
 		providerconfig.Setup,
 	} {
@@ -42,11 +44,11 @@ func Setup(mgr ctrl.Manager, o controller.Options) error {
 func SetupGated(mgr ctrl.Manager, o controller.Options) error {
 	for _, setup := range []func(ctrl.Manager, controller.Options) error{
 		apikey.SetupGated,
-		apikey.SetupGated,
 		connection.SetupGated,
 		membership.SetupGated,
-		membership.SetupGated,
 		organization.SetupGated,
+		organizationapikey.SetupGated,
+		organizationmembership.SetupGated,
 		project.SetupGated,
 		providerconfig.SetupGated,
 	} {
@@ -61,11 +63,11 @@ func SetupGated(mgr ctrl.Manager, o controller.Options) error {
 func SetupWebhookWithManager(mgr ctrl.Manager) error {
 	for _, setup := range []func(ctrl.Manager) error{
 		apikey.SetupWebhookWithManager,
-		apikey.SetupWebhookWithManager,
 		connection.SetupWebhookWithManager,
 		membership.SetupWebhookWithManager,
-		membership.SetupWebhookWithManager,
 		organization.SetupWebhookWithManager,
+		organizationapikey.SetupWebhookWithManager,
+		organizationmembership.SetupWebhookWithManager,
 		project.SetupWebhookWithManager,
 		providerconfig.SetupWebhookWithManager,
 	} {

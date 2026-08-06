@@ -1,8 +1,8 @@
 apiVersion: langfuse.m.crossplane.io/v1alpha1
-kind: Membership
+kind: OrganizationMembership
 metadata:
   annotations:
-    meta.upbound.io/example-id: langfuse/v1alpha1/membership
+    meta.upbound.io/example-id: langfuse/v1alpha1/organizationmembership
   labels:
     testing.upbound.io/example-name: admin_user
   name: admin-user

@@ -1,6 +1,101 @@
-apiVersion: pkg.crossplane.io/v1
-kind: Provider
+apiVersion: langfuse.crossplane.io/v1beta1
+kind: ProviderConfig
 metadata:
-  name: provider-langfuse
+  name: default
 spec:
-  package: xpkg.crossplane.io/crossplane/provider-langfuse:v0.1.0
+  credentials:
+    source: Secret
+    secretRef:
+      name: provider-secret
+      namespace: crossplane-system
+      key: credentials
+---
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: Organization
+metadata:
+  name: dev-validation-organization-alpha
+spec:
+  providerConfigRef:
+    name: default
+  forProvider:
+    name: Dev Validation Organization Alpha
+---
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: Organization
+metadata:
+  name: dev-validation-organization-beta
+spec:
+  providerConfigRef:
+    name: default
+  forProvider:
+    name: Dev Validation Organization Beta
+---
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: OrganizationAPIKey
+metadata:
+  name: dev-validation-organization-alpha-apikey
+spec:
+  providerConfigRef:
+    name: default
+  writeConnectionSecretToRef:
+    name: dev-validation-organization-alpha-apikey
+    namespace: crossplane-system
+  forProvider:
+    organizationIdRef:
+      name: dev-validation-organization-alpha
+      policy:
+        resolve: Always
+---
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: OrganizationAPIKey
+metadata:
+  name: dev-validation-organization-beta-apikey
+spec:
+  providerConfigRef:
+    name: default
+  writeConnectionSecretToRef:
+    name: dev-validation-organization-beta-apikey
+    namespace: crossplane-system
+  forProvider:
+    organizationIdRef:
+      name: dev-validation-organization-beta
+      policy:
+        resolve: Always
+---
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: OrganizationMembership
+metadata:
+  name: dev-validation-organization-alpha-bootstrap-admin
+spec:
+  providerConfigRef:
+    name: default
+  forProvider:
+    email: bootstrap-admin@langfuse.local
+    role: OWNER
+    organizationPublicKeySecretRef:
+      name: dev-validation-organization-alpha-apikey
+      namespace: crossplane-system
+      key: attribute.public_key
+    organizationPrivateKeySecretRef:
+      name: dev-validation-organization-alpha-apikey
+      namespace: crossplane-system
+      key: attribute.secret_key
+---
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: OrganizationMembership
+metadata:
+  name: dev-validation-organization-beta-bootstrap-admin
+spec:
+  providerConfigRef:
+    name: default
+  forProvider:
+    email: bootstrap-admin@langfuse.local
+    role: OWNER
+    organizationPublicKeySecretRef:
+      name: dev-validation-organization-beta-apikey
+      namespace: crossplane-system
+      key: attribute.public_key
+    organizationPrivateKeySecretRef:
+      name: dev-validation-organization-beta-apikey
+      namespace: crossplane-system
+      key: attribute.secret_key

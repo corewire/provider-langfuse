@@ -19,4 +19,10 @@ func (tr *Membership) Hub() {}
 func (tr *Organization) Hub() {}
 
 // Hub marks this type as a conversion hub.
+func (tr *OrganizationAPIKey) Hub() {}
+
+// Hub marks this type as a conversion hub.
+func (tr *OrganizationMembership) Hub() {}
+
+// Hub marks this type as a conversion hub.
 func (tr *Project) Hub() {}

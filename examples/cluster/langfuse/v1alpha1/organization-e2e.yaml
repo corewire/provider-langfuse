@@ -1,9 +1,19 @@
-apiVersion: langfuse.langfuse.crossplane.io/v1alpha1
+apiVersion: langfuse.crossplane.io/v1alpha1
 kind: Organization
 metadata:
-  name: e2e-organization
+  name: dev-validation-organization-alpha
 spec:
   providerConfigRef:
     name: default
   forProvider:
-    name: E2E Organization
+    name: Dev Validation Organization Alpha
+---
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: Organization
+metadata:
+  name: dev-validation-organization-beta
+spec:
+  providerConfigRef:
+    name: default
+  forProvider:
+    name: Dev Validation Organization Beta

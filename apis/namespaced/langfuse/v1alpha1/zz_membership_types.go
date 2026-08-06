@@ -13,7 +13,7 @@ import (
 	v2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 )
 
-type MembershipInitParameters_2 struct {
+type MembershipInitParameters struct {
 
 	// The email address of the user to add to the project.
 	Email *string `json:"email,omitempty" tf:"email,omitempty"`
@@ -31,7 +31,7 @@ type MembershipInitParameters_2 struct {
 	Role *string `json:"role,omitempty" tf:"role,omitempty"`
 }
 
-type MembershipObservation_2 struct {
+type MembershipObservation struct {
 
 	// The email address of the user to add to the project.
 	Email *string `json:"email,omitempty" tf:"email,omitempty"`
@@ -51,7 +51,7 @@ type MembershipObservation_2 struct {
 	UserID *string `json:"userId,omitempty" tf:"user_id,omitempty"`
 }
 
-type MembershipParameters_2 struct {
+type MembershipParameters struct {
 
 	// The email address of the user to add to the project.
 	// +kubebuilder:validation:Optional
@@ -77,7 +77,7 @@ type MembershipParameters_2 struct {
 // MembershipSpec defines the desired state of Membership
 type MembershipSpec struct {
 	v2.ManagedResourceSpec `json:",inline"`
-	ForProvider            MembershipParameters_2 `json:"forProvider"`
+	ForProvider            MembershipParameters `json:"forProvider"`
 	// THIS IS A BETA FIELD. It will be honored
 	// unless the Management Policies feature flag is disabled.
 	// InitProvider holds the same fields as ForProvider, with the exception
@@ -88,13 +88,13 @@ type MembershipSpec struct {
 	// required on creation, but we do not desire to update them after creation,
 	// for example because of an external controller is managing them, like an
 	// autoscaler.
-	InitProvider MembershipInitParameters_2 `json:"initProvider,omitempty"`
+	InitProvider MembershipInitParameters `json:"initProvider,omitempty"`
 }
 
 // MembershipStatus defines the observed state of Membership.
 type MembershipStatus struct {
 	v2.ManagedResourceStatus `json:",inline"`
-	AtProvider               MembershipObservation_2 `json:"atProvider,omitempty"`
+	AtProvider               MembershipObservation `json:"atProvider,omitempty"`
 }
 
 // +kubebuilder:object:root=true

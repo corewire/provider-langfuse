@@ -259,6 +259,21 @@ help-special: crossplane.help
 
 .PHONY: crossplane.help help-special
 
-# TODO(negz): Update CI to use these targets.
+# Fallback targets for environments where build submodules are not initialized.
+ifeq ("$(wildcard build/makelib/golang.mk)","")
+.PHONY: modules.download modules.check vendor vendor.check
+
+modules.download:
+	@go mod download
+
+modules.check:
+	@go mod tidy
+	@git diff --exit-code -- go.mod go.sum
+
 vendor: modules.download
-vendor.check: modules.check
+	@go mod vendor
+
+vendor.check:
+	@go mod vendor
+	@git diff --exit-code -- go.mod go.sum vendor
+endif

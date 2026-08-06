@@ -65,7 +65,7 @@ spec:
     spec:
       containers:
         - name: clickhouse
-          image: clickhouse/clickhouse-server:23.3-alpine
+          image: clickhouse/clickhouse-server:25.12
           ports:
             - containerPort: 8123
             - containerPort: 9000
@@ -206,7 +206,16 @@ spec:
             - -c
             - |
               set -e
-              mc alias set local http://minio:9000 minio minio123
+              attempts=0
+              until mc alias set local http://minio:9000 minio minio123 >/dev/null 2>&1; do
+                attempts=$((attempts + 1))
+                if [ "$attempts" -ge 60 ]; then
+                  echo "minio-init: timed out waiting for MinIO at http://minio:9000"
+                  exit 1
+                fi
+                echo "minio-init: waiting for MinIO to be reachable (attempt $attempts/60)"
+                sleep 2
+              done
               mc mb -p local/langfuse || true
 ---
 apiVersion: apps/v1
@@ -216,6 +225,11 @@ metadata:
   namespace: langfuse
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app: langfuse-web
@@ -224,40 +238,62 @@ spec:
       labels:
         app: langfuse-web
     spec:
+      initContainers:
+        - name: wait-for-dependencies
+          image: busybox:1.36
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              echo "Waiting for postgres:5432"
+              until nc -z -w 2 postgres 5432; do sleep 2; done
+              echo "Waiting for redis:6379"
+              until nc -z -w 2 redis 6379; do sleep 2; done
+              echo "Waiting for clickhouse:8123"
+              until wget -q -O- http://clickhouse:8123/ping | grep -q '^Ok\.$'; do sleep 2; done
+              echo "Waiting for minio:9000"
+              until wget -q -O- http://minio:9000/minio/health/live >/dev/null; do sleep 2; done
       containers:
         - name: langfuse-web
           image: langfuse/langfuse:latest
           ports:
             - containerPort: 3000
           env:
+            - name: HOSTNAME
+              value: "0.0.0.0"
             - name: ADMIN_API_KEY
               value: test_admin_key
             - name: LANGFUSE_EE_LICENSE_KEY
               value: langfuse_ee_just_for_e2e_tests
             - name: LANGFUSE_INIT_ORG_ID
-              value: e2e-org
+              value: bootstrap-seed-org
             - name: LANGFUSE_INIT_ORG_NAME
-              value: E2E Organization
+              value: Bootstrap Seed Organization
             - name: LANGFUSE_INIT_USER_EMAIL
-              value: user@langfuse.local
+              value: bootstrap-admin@langfuse.local
             - name: LANGFUSE_INIT_USER_NAME
-              value: E2E User
+              value: Bootstrap Admin
             - name: LANGFUSE_INIT_USER_PASSWORD
               value: defaultpassword
             - name: DATABASE_URL
               value: postgres://langfuse:langfuse@postgres:5432/langfuse?sslmode=disable
             - name: CLICKHOUSE_URL
-              value: http://langfuse:langfuse@clickhouse:8123/langfuse
+              value: http://langfuse:langfuse@clickhouse:8123
             - name: CLICKHOUSE_USER
               value: langfuse
             - name: CLICKHOUSE_PASSWORD
               value: langfuse
+            - name: CLICKHOUSE_DB
+              value: default
             - name: CLICKHOUSE_MIGRATION_URL
               value: clickhouse://langfuse:langfuse@clickhouse:9000
             - name: CLICKHOUSE_CLUSTER_ENABLED
               value: "false"
             - name: REDIS_CONNECTION_STRING
               value: redis://redis:6379
+            - name: REDIS_PORT
+              value: "6379"
             - name: NEXTAUTH_URL
               value: http://langfuse-web.langfuse.svc.cluster.local:3000
             - name: LANGFUSE_S3_EVENT_UPLOAD_BUCKET
@@ -282,7 +318,7 @@ spec:
               value: 15941deddb9502d002e114762aa6ad69ce839efb7dc47cd684feb884cad33ad8
           readinessProbe:
             httpGet:
-              path: /api/health
+              path: /api/public/ready
               port: 3000
             initialDelaySeconds: 20
             periodSeconds: 10

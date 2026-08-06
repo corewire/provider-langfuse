@@ -4,7 +4,15 @@ set -aeuo pipefail
 echo "Running setup.sh"
 SCRIPT_DIR=$(cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd)
 
-echo "Deploying Langfuse e2e infrastructure..."
+# Only wipe the namespace when explicitly requested (e.g. CI). Under `tilt up`
+# the langfuse infra is Tilt-managed, so a destructive reset would tear down the
+# running dev stack on every e2e trigger.
+if [[ "${E2E_RESET_LANGFUSE:-false}" == "true" ]] && ${KUBECTL} get namespace langfuse >/dev/null 2>&1; then
+  echo "E2E_RESET_LANGFUSE=true -> deleting existing Langfuse namespace for a clean slate..."
+  ${KUBECTL} delete namespace langfuse --wait=true --timeout=10m
+fi
+
+echo "Deploying Langfuse e2e infrastructure (idempotent apply)..."
 ${KUBECTL} apply -f "${SCRIPT_DIR}/../../hack/e2e-infra/langfuse.yaml"
 
 echo "Waiting for Langfuse dependencies..."

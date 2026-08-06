@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
+	tfproviderfw "github.com/Breee/terraform-provider-langfuse/provider"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/resource"
 	"github.com/pkg/errors"
 	"k8s.io/apimachinery/pkg/types"
@@ -34,6 +35,7 @@ func TerraformSetupBuilder(version, providerSource, providerVersion string) terr
 				Source:  providerSource,
 				Version: providerVersion,
 			},
+			FrameworkProvider: tfproviderfw.New("crossplane-provider-langfuse")(),
 		}
 
 		pcSpec, err := resolveProviderConfig(ctx, client, mg)
