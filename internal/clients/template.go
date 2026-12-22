@@ -59,6 +59,11 @@ func TerraformSetupBuilder(version, providerSource, providerVersion string) terr
 		if adminAPIKey, ok := creds["admin_api_key"]; ok && adminAPIKey != "" {
 			ps.Configuration["admin_api_key"] = adminAPIKey
 		}
+		for _, k := range []string{"project_public_key", "project_secret_key"} {
+			if v, ok := creds[k]; ok && v != "" {
+				ps.Configuration[k] = v
+			}
+		}
 		return ps, nil
 	}
 }
@@ -145,4 +150,21 @@ func resolveModern(ctx context.Context, crClient client.Client, mg resource.Mode
 		return nil, errors.Wrap(err, errTrackUsage)
 	}
 	return &pcSpec, nil
+}
+
+// Credentials returns the JSON credentials map of the managed resource's ProviderConfig.
+func Credentials(ctx context.Context, crClient client.Client, mg resource.Managed) (map[string]string, error) {
+	pcSpec, err := resolveProviderConfig(ctx, crClient, mg)
+	if err != nil {
+		return nil, errors.Wrap(err, "cannot resolve provider config")
+	}
+	data, err := resource.CommonCredentialExtractor(ctx, pcSpec.Credentials.Source, crClient, pcSpec.Credentials.CommonCredentialSelectors)
+	if err != nil {
+		return nil, errors.Wrap(err, errExtractCredentials)
+	}
+	creds := map[string]string{}
+	if err := json.Unmarshal(data, &creds); err != nil {
+		return nil, errors.Wrap(err, errUnmarshalCredentials)
+	}
+	return creds, nil
 }

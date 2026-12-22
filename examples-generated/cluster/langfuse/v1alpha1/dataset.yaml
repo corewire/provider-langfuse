@@ -1,0 +1,22 @@
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: Dataset
+metadata:
+  annotations:
+    meta.upbound.io/example-id: langfuse/v1alpha1/dataset
+  labels:
+    testing.upbound.io/example-name: support_faq
+  name: support-faq
+spec:
+  forProvider:
+    description: Frequently asked support questions with reference answers.
+    expectedOutputSchema: ${jsonencode({ type = "string" })}
+    inputSchema: |-
+      ${jsonencode({
+          type       = "object"
+          properties = { question = { type = "string" } }
+          required   = ["question"]
+        })}
+    metadata: ${jsonencode({ team = "support" })}
+    name: support/faq
+    project_public_key: ${var.project_public_key}
+    project_secret_key: ${var.project_secret_key}

@@ -7,22 +7,22 @@
 package v1alpha1
 
 // Hub marks this type as a conversion hub.
-func (tr *APIKey) Hub() {}
+func (tr *Dataset) Hub() {}
 
 // Hub marks this type as a conversion hub.
-func (tr *Connection) Hub() {}
+func (tr *DatasetItem) Hub() {}
 
 // Hub marks this type as a conversion hub.
-func (tr *Membership) Hub() {}
+func (tr *EvaluationRule) Hub() {}
 
 // Hub marks this type as a conversion hub.
-func (tr *Organization) Hub() {}
+func (tr *Evaluator) Hub() {}
 
 // Hub marks this type as a conversion hub.
-func (tr *OrganizationAPIKey) Hub() {}
+func (tr *LLMConnection) Hub() {}
 
 // Hub marks this type as a conversion hub.
-func (tr *OrganizationMembership) Hub() {}
+func (tr *Prompt) Hub() {}
 
 // Hub marks this type as a conversion hub.
-func (tr *Project) Hub() {}
+func (tr *ScoreConfig) Hub() {}

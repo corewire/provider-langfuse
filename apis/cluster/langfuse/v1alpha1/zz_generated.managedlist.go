@@ -8,8 +8,8 @@ package v1alpha1
 
 import resource "github.com/crossplane/crossplane-runtime/v2/pkg/resource"
 
-// GetItems of this APIKeyList.
-func (l *APIKeyList) GetItems() []resource.Managed {
+// GetItems of this DatasetItemList.
+func (l *DatasetItemList) GetItems() []resource.Managed {
 	items := make([]resource.Managed, len(l.Items))
 	for i := range l.Items {
 		items[i] = &l.Items[i]
@@ -17,8 +17,8 @@ func (l *APIKeyList) GetItems() []resource.Managed {
 	return items
 }
 
-// GetItems of this ConnectionList.
-func (l *ConnectionList) GetItems() []resource.Managed {
+// GetItems of this DatasetList.
+func (l *DatasetList) GetItems() []resource.Managed {
 	items := make([]resource.Managed, len(l.Items))
 	for i := range l.Items {
 		items[i] = &l.Items[i]
@@ -26,8 +26,8 @@ func (l *ConnectionList) GetItems() []resource.Managed {
 	return items
 }
 
-// GetItems of this MembershipList.
-func (l *MembershipList) GetItems() []resource.Managed {
+// GetItems of this EvaluationRuleList.
+func (l *EvaluationRuleList) GetItems() []resource.Managed {
 	items := make([]resource.Managed, len(l.Items))
 	for i := range l.Items {
 		items[i] = &l.Items[i]
@@ -35,8 +35,8 @@ func (l *MembershipList) GetItems() []resource.Managed {
 	return items
 }
 
-// GetItems of this OrganizationAPIKeyList.
-func (l *OrganizationAPIKeyList) GetItems() []resource.Managed {
+// GetItems of this EvaluatorList.
+func (l *EvaluatorList) GetItems() []resource.Managed {
 	items := make([]resource.Managed, len(l.Items))
 	for i := range l.Items {
 		items[i] = &l.Items[i]
@@ -44,8 +44,8 @@ func (l *OrganizationAPIKeyList) GetItems() []resource.Managed {
 	return items
 }
 
-// GetItems of this OrganizationList.
-func (l *OrganizationList) GetItems() []resource.Managed {
+// GetItems of this LLMConnectionList.
+func (l *LLMConnectionList) GetItems() []resource.Managed {
 	items := make([]resource.Managed, len(l.Items))
 	for i := range l.Items {
 		items[i] = &l.Items[i]
@@ -53,8 +53,8 @@ func (l *OrganizationList) GetItems() []resource.Managed {
 	return items
 }
 
-// GetItems of this OrganizationMembershipList.
-func (l *OrganizationMembershipList) GetItems() []resource.Managed {
+// GetItems of this PromptList.
+func (l *PromptList) GetItems() []resource.Managed {
 	items := make([]resource.Managed, len(l.Items))
 	for i := range l.Items {
 		items[i] = &l.Items[i]
@@ -62,8 +62,8 @@ func (l *OrganizationMembershipList) GetItems() []resource.Managed {
 	return items
 }
 
-// GetItems of this ProjectList.
-func (l *ProjectList) GetItems() []resource.Managed {
+// GetItems of this ScoreConfigList.
+func (l *ScoreConfigList) GetItems() []resource.Managed {
 	items := make([]resource.Managed, len(l.Items))
 	for i := range l.Items {
 		items[i] = &l.Items[i]

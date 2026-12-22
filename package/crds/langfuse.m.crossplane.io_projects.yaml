@@ -34,7 +34,8 @@ spec:
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: Project is the Schema for the Projects API.
+        description: Project is a Langfuse project with one project API key pair published
+          to the connection secret.
         properties:
           apiVersion:
             description: |-
@@ -54,293 +55,31 @@ spec:
           metadata:
             type: object
           spec:
-            description: ProjectSpec defines the desired state of Project
+            description: ProjectSpec defines the desired state of Project.
             properties:
               forProvider:
+                description: ProjectParameters are the desired settings of a Langfuse
+                  project.
                 properties:
-                  metadata:
-                    additionalProperties:
-                      type: string
-                    description: |-
-                      value pairs.
-                      Metadata for the project as key-value pairs.
-                    type: object
-                    x-kubernetes-map-type: granular
                   name:
-                    description: |-
-                      (String) The display name of the project.
-                      The display name of the project.
+                    description: Name of the project, 3 to 60 characters, unique in
+                      the organization.
+                    maxLength: 60
+                    minLength: 3
                     type: string
-                  organizationId:
-                    description: |-
-                      (String) The ID of the organization that owns this project.
-                      The ID of the organization that owns this project.
+                    x-kubernetes-validations:
+                    - message: name is immutable
+                      rule: self == oldSelf
+                  orgId:
+                    description: OrgID is the Langfuse organization the project belongs
+                      to.
                     type: string
-                  organizationIdRef:
-                    description: Reference to a Organization in langfuse to populate
-                      organizationId.
-                    properties:
-                      name:
-                        description: Name of the referenced object.
-                        type: string
-                      namespace:
-                        description: Namespace of the referenced object
-                        type: string
-                      policy:
-                        description: Policies for referencing.
-                        properties:
-                          resolution:
-                            default: Required
-                            description: |-
-                              Resolution specifies whether resolution of this reference is required.
-                              The default is 'Required', which means the reconcile will fail if the
-                              reference cannot be resolved. 'Optional' means this reference will be
-                              a no-op if it cannot be resolved.
-                            enum:
-                            - Required
-                            - Optional
-                            type: string
-                          resolve:
-                            description: |-
-                              Resolve specifies when this reference should be resolved. The default
-                              is 'IfNotPresent', which will attempt to resolve the reference only when
-                              the corresponding field is not present. Use 'Always' to resolve the
-                              reference on every reconcile.
-                            enum:
-                            - Always
-                            - IfNotPresent
-                            type: string
-                        type: object
-                    required:
-                    - name
-                    type: object
-                  organizationIdSelector:
-                    description: Selector for a Organization in langfuse to populate
-                      organizationId.
-                    properties:
-                      matchControllerRef:
-                        description: |-
-                          MatchControllerRef ensures an object with the same controller reference
-                          as the selecting object is selected.
-                        type: boolean
-                      matchLabels:
-                        additionalProperties:
-                          type: string
-                        description: MatchLabels ensures an object with matching labels
-                          is selected.
-                        type: object
-                      namespace:
-                        description: Namespace for the selector
-                        type: string
-                      policy:
-                        description: Policies for selection.
-                        properties:
-                          resolution:
-                            default: Required
-                            description: |-
-                              Resolution specifies whether resolution of this reference is required.
-                              The default is 'Required', which means the reconcile will fail if the
-                              reference cannot be resolved. 'Optional' means this reference will be
-                              a no-op if it cannot be resolved.
-                            enum:
-                            - Required
-                            - Optional
-                            type: string
-                          resolve:
-                            description: |-
-                              Resolve specifies when this reference should be resolved. The default
-                              is 'IfNotPresent', which will attempt to resolve the reference only when
-                              the corresponding field is not present. Use 'Always' to resolve the
-                              reference on every reconcile.
-                            enum:
-                            - Always
-                            - IfNotPresent
-                            type: string
-                        type: object
-                    type: object
-                  organizationPrivateKeySecretRef:
-                    description: |-
-                      (String, Sensitive) Organization private key to authenticate the call.
-                      Organization private key to authenticate the call.
-                    properties:
-                      key:
-                        type: string
-                      name:
-                        description: Name of the secret.
-                        type: string
-                    required:
-                    - key
-                    - name
-                    type: object
-                  organizationPublicKeySecretRef:
-                    description: |-
-                      (String, Sensitive) Organization public key to authenticate the call.
-                      Organization public key to authenticate the call.
-                    properties:
-                      key:
-                        type: string
-                      name:
-                        description: Name of the secret.
-                        type: string
-                    required:
-                    - key
-                    - name
-                    type: object
-                  retentionDays:
-                    description: |-
-                      (Number) The retention period for the project in days. If not set, or set with a value of 0, data will be stored indefinitely.
-                      The retention period for the project in days. If not set, or set with a value of 0, data will be stored indefinitely.
-                    type: number
-                type: object
-              initProvider:
-                description: |-
-                  THIS IS A BETA FIELD. It will be honored
-                  unless the Management Policies feature flag is disabled.
-                  InitProvider holds the same fields as ForProvider, with the exception
-                  of Identifier and other resource reference fields. The fields that are
-                  in InitProvider are merged into ForProvider when the resource is created.
-                  The same fields are also added to the terraform ignore_changes hook, to
-                  avoid updating them after creation. This is useful for fields that are
-                  required on creation, but we do not desire to update them after creation,
-                  for example because of an external controller is managing them, like an
-                  autoscaler.
-                properties:
-                  metadata:
-                    additionalProperties:
-                      type: string
-                    description: |-
-                      value pairs.
-                      Metadata for the project as key-value pairs.
-                    type: object
-                    x-kubernetes-map-type: granular
-                  name:
-                    description: |-
-                      (String) The display name of the project.
-                      The display name of the project.
-                    type: string
-                  organizationId:
-                    description: |-
-                      (String) The ID of the organization that owns this project.
-                      The ID of the organization that owns this project.
-                    type: string
-                  organizationIdRef:
-                    description: Reference to a Organization in langfuse to populate
-                      organizationId.
-                    properties:
-                      name:
-                        description: Name of the referenced object.
-                        type: string
-                      namespace:
-                        description: Namespace of the referenced object
-                        type: string
-                      policy:
-                        description: Policies for referencing.
-                        properties:
-                          resolution:
-                            default: Required
-                            description: |-
-                              Resolution specifies whether resolution of this reference is required.
-                              The default is 'Required', which means the reconcile will fail if the
-                              reference cannot be resolved. 'Optional' means this reference will be
-                              a no-op if it cannot be resolved.
-                            enum:
-                            - Required
-                            - Optional
-                            type: string
-                          resolve:
-                            description: |-
-                              Resolve specifies when this reference should be resolved. The default
-                              is 'IfNotPresent', which will attempt to resolve the reference only when
-                              the corresponding field is not present. Use 'Always' to resolve the
-                              reference on every reconcile.
-                            enum:
-                            - Always
-                            - IfNotPresent
-                            type: string
-                        type: object
-                    required:
-                    - name
-                    type: object
-                  organizationIdSelector:
-                    description: Selector for a Organization in langfuse to populate
-                      organizationId.
-                    properties:
-                      matchControllerRef:
-                        description: |-
-                          MatchControllerRef ensures an object with the same controller reference
-                          as the selecting object is selected.
-                        type: boolean
-                      matchLabels:
-                        additionalProperties:
-                          type: string
-                        description: MatchLabels ensures an object with matching labels
-                          is selected.
-                        type: object
-                      namespace:
-                        description: Namespace for the selector
-                        type: string
-                      policy:
-                        description: Policies for selection.
-                        properties:
-                          resolution:
-                            default: Required
-                            description: |-
-                              Resolution specifies whether resolution of this reference is required.
-                              The default is 'Required', which means the reconcile will fail if the
-                              reference cannot be resolved. 'Optional' means this reference will be
-                              a no-op if it cannot be resolved.
-                            enum:
-                            - Required
-                            - Optional
-                            type: string
-                          resolve:
-                            description: |-
-                              Resolve specifies when this reference should be resolved. The default
-                              is 'IfNotPresent', which will attempt to resolve the reference only when
-                              the corresponding field is not present. Use 'Always' to resolve the
-                              reference on every reconcile.
-                            enum:
-                            - Always
-                            - IfNotPresent
-                            type: string
-                        type: object
-                    type: object
-                  organizationPrivateKeySecretRef:
-                    description: |-
-                      (String, Sensitive) Organization private key to authenticate the call.
-                      Organization private key to authenticate the call.
-                    properties:
-                      key:
-                        type: string
-                      name:
-                        description: Name of the secret.
-                        type: string
-                    required:
-                    - key
-                    - name
-                    type: object
-                  organizationPublicKeySecretRef:
-                    description: |-
-                      (String, Sensitive) Organization public key to authenticate the call.
-                      Organization public key to authenticate the call.
-                    properties:
-                      key:
-                        type: string
-                      name:
-                        description: Name of the secret.
-                        type: string
-                    required:
-                    - key
-                    - name
-                    type: object
-                  retentionDays:
-                    description: |-
-                      (Number) The retention period for the project in days. If not set, or set with a value of 0, data will be stored indefinitely.
-                      The retention period for the project in days. If not set, or set with a value of 0, data will be stored indefinitely.
-                    type: number
+                    x-kubernetes-validations:
+                    - message: orgId is immutable
+                      rule: self == oldSelf
                 required:
-                - organizationPrivateKeySecretRef
-                - organizationPublicKeySecretRef
+                - name
+                - orgId
                 type: object
               managementPolicies:
                 default:
@@ -400,50 +139,15 @@ spec:
             required:
             - forProvider
             type: object
-            x-kubernetes-validations:
-            - message: spec.forProvider.name is a required parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.name)
-                || (has(self.initProvider) && has(self.initProvider.name))'
-            - message: spec.forProvider.organizationPrivateKeySecretRef is a required
-                parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.organizationPrivateKeySecretRef)'
-            - message: spec.forProvider.organizationPublicKeySecretRef is a required
-                parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.organizationPublicKeySecretRef)'
           status:
             description: ProjectStatus defines the observed state of Project.
             properties:
               atProvider:
+                description: ProjectObservation is the observed state of a Langfuse
+                  project.
                 properties:
                   id:
-                    description: (String) The ID of this resource.
                     type: string
-                  metadata:
-                    additionalProperties:
-                      type: string
-                    description: |-
-                      value pairs.
-                      Metadata for the project as key-value pairs.
-                    type: object
-                    x-kubernetes-map-type: granular
-                  name:
-                    description: |-
-                      (String) The display name of the project.
-                      The display name of the project.
-                    type: string
-                  organizationId:
-                    description: |-
-                      (String) The ID of the organization that owns this project.
-                      The ID of the organization that owns this project.
-                    type: string
-                  retentionDays:
-                    description: |-
-                      (Number) The retention period for the project in days. If not set, or set with a value of 0, data will be stored indefinitely.
-                      The retention period for the project in days. If not set, or set with a value of 0, data will be stored indefinitely.
-                    type: number
                 type: object
               conditions:
                 description: Conditions of the resource.

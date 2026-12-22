@@ -1,0 +1,19 @@
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: LLMConnection
+metadata:
+  annotations:
+    meta.upbound.io/example-id: langfuse/v1alpha1/llmconnection
+  labels:
+    testing.upbound.io/example-name: example
+  name: example
+spec:
+  forProvider:
+    adapter: openai
+    project_public_key: ${var.project_public_key}
+    project_secret_key: ${var.project_secret_key}
+    providerName: openai-development
+    secretKeySecretRef:
+      key: example-key
+      name: example-secret
+      namespace: upbound-system
+    withDefaultModels: true
