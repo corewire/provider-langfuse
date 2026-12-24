@@ -68,11 +68,25 @@ func TestObserveMissingProject(t *testing.T) {
 
 func TestObserveExistingWithSecretMakesNoKey(t *testing.T) {
 	a := &fakeAPI{projects: map[string]string{"app-comp": "pid"}}
-	sec := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "langfuse-app-comp", Namespace: "ns"}, Data: map[string][]byte{credentialsKey: []byte("{}")}}
+	sec := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "langfuse-app-comp", Namespace: "ns"}, Data: map[string][]byte{credentialsKey: []byte("{}"), otlpHeadersKey: []byte("x")}}
 	e := ext(t, a, sec)
 	obs, err := e.Observe(context.Background(), newProject())
 	if err != nil || !obs.ResourceExists || !obs.ResourceUpToDate || len(obs.ConnectionDetails) != 0 || a.keysMade != 0 {
 		t.Fatalf("got %+v keys=%d err=%v", obs, a.keysMade, err)
+	}
+}
+
+func TestObserveBackfillsOTLPHeaderWithoutNewKey(t *testing.T) {
+	a := &fakeAPI{projects: map[string]string{"app-comp": "pid"}}
+	creds := []byte(`{"host":"https://lf","project_public_key":"pk","project_secret_key":"sk"}`)
+	sec := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "langfuse-app-comp", Namespace: "ns"}, Data: map[string][]byte{credentialsKey: creds}}
+	e := ext(t, a, sec)
+	obs, err := e.Observe(context.Background(), newProject())
+	if err != nil || a.keysMade != 0 {
+		t.Fatalf("keys=%d err=%v", a.keysMade, err)
+	}
+	if got, want := string(obs.ConnectionDetails[otlpHeadersKey]), "Authorization=Basic%20cGs6c2s="; got != want {
+		t.Fatalf("header %q, want %q", got, want)
 	}
 }
 
@@ -93,6 +107,9 @@ func TestObserveLostSecretRepublishes(t *testing.T) {
 	}
 	if mg.Status.AtProvider.ID != "pid" {
 		t.Fatal("id not observed")
+	}
+	if got, want := string(obs.ConnectionDetails[otlpHeadersKey]), "Authorization=Basic%20cGs6c2s="; got != want {
+		t.Fatalf("header %q, want %q", got, want)
 	}
 }
 

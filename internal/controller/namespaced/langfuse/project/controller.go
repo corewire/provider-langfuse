@@ -3,8 +3,10 @@ package project
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"time"
 
 	"github.com/crossplane/crossplane-runtime/v2/pkg/event"
@@ -12,6 +14,7 @@ import (
 	"github.com/crossplane/crossplane-runtime/v2/pkg/ratelimiter"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
 	xpresource "github.com/crossplane/crossplane-runtime/v2/pkg/resource"
+	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 	tjcontroller "github.com/crossplane/upjet/v2/pkg/controller"
 	"github.com/pkg/errors"
 	corev1 "k8s.io/api/core/v1"
@@ -25,7 +28,10 @@ import (
 	"github.com/corewire/provider-langfuse/internal/clients/langfuseui"
 )
 
-const credentialsKey = "credentials"
+const (
+	credentialsKey = "credentials"
+	otlpHeadersKey = "otlp_headers"
+)
 
 // api is the part of langfuseui.Client the controller uses.
 type api interface {
@@ -82,34 +88,54 @@ func (e *external) Observe(ctx context.Context, mg *v1alpha1.Project) (managed.E
 		return managed.ExternalObservation{ResourceExists: false}, nil
 	}
 	mg.Status.AtProvider.ID = p.ID
+	mg.SetConditions(xpv2.Available())
 
 	obs := managed.ExternalObservation{ResourceExists: true, ResourceUpToDate: true}
 	if ref := mg.GetWriteConnectionSecretToReference(); ref != nil {
-		missing, err := e.secretMissing(ctx, mg.GetNamespace(), ref.Name)
+		details, err := e.missingDetails(ctx, mg.GetNamespace(), ref.Name, p.ID)
 		if err != nil {
 			return managed.ExternalObservation{}, err
 		}
-		if missing {
-			details, err := e.newKeyPair(ctx, p.ID)
-			if err != nil {
-				return managed.ExternalObservation{}, err
-			}
-			obs.ConnectionDetails = details
-		}
+		obs.ConnectionDetails = details
+		e.reactivate(ctx, mg.GetNamespace(), ref.Name)
 	}
 	return obs, nil
 }
 
-func (e *external) secretMissing(ctx context.Context, ns, name string) (bool, error) {
+// reactivate is best effort: a failure is retried on the next poll.
+func (e *external) reactivate(ctx context.Context, ns, name string) {
+	s := &corev1.Secret{}
+	if err := e.kube.Get(ctx, types.NamespacedName{Namespace: ns, Name: name}, s); err != nil {
+		return
+	}
+	var c map[string]string
+	if json.Unmarshal(s.Data[credentialsKey], &c) != nil || c["project_public_key"] == "" {
+		return
+	}
+	_ = reactivateEvaluators(ctx, e.host, c["project_public_key"], c["project_secret_key"])
+}
+
+// missingDetails returns what the connection secret lacks: a new key pair, or the OTLP header derived from the existing one.
+func (e *external) missingDetails(ctx context.Context, ns, name, projectID string) (managed.ConnectionDetails, error) {
 	s := &corev1.Secret{}
 	err := e.kube.Get(ctx, types.NamespacedName{Namespace: ns, Name: name}, s)
 	if apierrors.IsNotFound(err) {
-		return true, nil
+		return e.newKeyPair(ctx, projectID)
 	}
 	if err != nil {
-		return false, errors.Wrap(err, "cannot get connection secret")
+		return nil, errors.Wrap(err, "cannot get connection secret")
 	}
-	return len(s.Data[credentialsKey]) == 0, nil
+	if len(s.Data[credentialsKey]) == 0 {
+		return e.newKeyPair(ctx, projectID)
+	}
+	if len(s.Data[otlpHeadersKey]) != 0 {
+		return nil, nil
+	}
+	var c map[string]string
+	if err := json.Unmarshal(s.Data[credentialsKey], &c); err != nil {
+		return nil, errors.Wrap(err, "cannot parse connection secret credentials")
+	}
+	return connectionDetails(c["host"], c["project_public_key"], c["project_secret_key"])
 }
 
 func (e *external) newKeyPair(ctx context.Context, projectID string) (managed.ConnectionDetails, error) {
@@ -117,15 +143,23 @@ func (e *external) newKeyPair(ctx context.Context, projectID string) (managed.Co
 	if err != nil {
 		return nil, err
 	}
+	return connectionDetails(e.host, k.PublicKey, k.SecretKey)
+}
+
+func connectionDetails(host, publicKey, secretKey string) (managed.ConnectionDetails, error) {
 	data, err := json.Marshal(map[string]string{
-		"host":               e.host,
-		"project_public_key": k.PublicKey,
-		"project_secret_key": k.SecretKey,
+		"host":               host,
+		"project_public_key": publicKey,
+		"project_secret_key": secretKey,
 	})
 	if err != nil {
 		return nil, err
 	}
-	return managed.ConnectionDetails{credentialsKey: data}, nil
+	basic := base64.StdEncoding.EncodeToString([]byte(publicKey + ":" + secretKey))
+	return managed.ConnectionDetails{
+		credentialsKey: data,
+		otlpHeadersKey: []byte("Authorization=" + url.PathEscape("Basic "+basic)),
+	}, nil
 }
 
 func (e *external) Create(ctx context.Context, mg *v1alpha1.Project) (managed.ExternalCreation, error) {
