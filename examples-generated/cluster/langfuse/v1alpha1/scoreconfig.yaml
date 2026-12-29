@@ -1,0 +1,17 @@
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: ScoreConfig
+metadata:
+  annotations:
+    meta.upbound.io/example-id: langfuse/v1alpha1/scoreconfig
+  labels:
+    testing.upbound.io/example-name: accuracy
+  name: accuracy
+spec:
+  forProvider:
+    dataType: NUMERIC
+    description: How accurate the answer is, from 0 (wrong) to 1 (correct).
+    maxValue: 1
+    minValue: 0
+    name: accuracy
+    project_public_key: ${var.project_public_key}
+    project_secret_key: ${var.project_secret_key}

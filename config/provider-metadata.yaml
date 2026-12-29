@@ -1,129 +1,581 @@
-name: langfuse/langfuse
+name: ""
 resources:
-    langfuse_organization Resource - Langfuse:
+    Langfuse Provider:
         subCategory: ""
-        name: langfuse_organization Resource - Langfuse
-        title: langfuse_organization Resource - Langfuse
+        description: Manage Langfuse organizations, projects, API keys, memberships, and LLM connections with Terraform or OpenTofu. Organization management requires an Enterprise-enabled Langfuse instance and an admin API key. Project, membership, blob storage integration, and organization LLM connection resources use organization-scoped keys; LLM connections, annotation queues, datasets, dataset items, evaluation rules, evaluators, models, prompts, score configs, and skills use project-scoped keys.
+        name: Langfuse Provider
+        title: Langfuse Provider
         argumentDocs:
-            id: (String) The ID of this resource.
+            admin_api_key: (String, Sensitive) Admin API key. Only needed when managing organizations. Can also come from LANGFUSE_ADMIN_KEY.
+            host: (String) Base URI of the Langfuse instance (defaults to https://app.langfuse.com).
+        importStatements: []
+    langfuse_annotation_queue:
+        subCategory: ""
+        description: 'Manage an annotation queue in a project using project-scoped credentials. Import format: project_public_key:project_secret_key:annotation_queue_id. ~> Note: Annotation queues can only be created and read through the Langfuse public API; they cannot be updated or deleted. Every change therefore forces a new queue, and because queue names are unique and the previous queue cannot be deleted, a change must also rename the queue (the plan fails otherwise). Destroying this resource removes it from the Terraform state with a warning and leaves the queue and its items in Langfuse; delete it in the Langfuse UI.'
+        name: langfuse_annotation_queue
+        title: langfuse_annotation_queue Resource - Langfuse
+        examples:
+            - name: review
+              manifest: |-
+                {
+                  "description": "Traces flagged for review by a domain expert.",
+                  "name": "expert-review",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}",
+                  "score_config_ids": [
+                    "${langfuse_score_config.accuracy.id}"
+                  ]
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+                score_config_ids: langfuse_score_config.accuracy.id
+              dependencies:
+                langfuse_score_config.accuracy: |-
+                    {
+                      "data_type": "NUMERIC",
+                      "max_value": 1,
+                      "min_value": 0,
+                      "name": "accuracy",
+                      "project_public_key": "${var.project_public_key}",
+                      "project_secret_key": "${var.project_secret_key}"
+                    }
+        argumentDocs:
+            description: (String) Description of the annotation queue. Changing it forces a new queue and requires a new name.
+            id: (String) The unique identifier of the annotation queue.
+            name: (String) Name of the annotation queue, unique within the project. Changing it forces a new queue; the previous one is left in Langfuse.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+            score_config_ids: (Set of String) IDs of the score configs annotators fill in for each item. At least one is required. Changing them forces a new queue and requires a new name.
+        importStatements:
+            - terraform import langfuse_annotation_queue.example "${PROJECT_PUBLIC_KEY}:${PROJECT_SECRET_KEY}:${ANNOTATION_QUEUE_ID}"
+    langfuse_annotation_queue_assignment:
+        subCategory: ""
+        description: 'Assign a user to an annotation queue using project-scoped credentials. The user must have access to the project, for example through an organization membership with a role other than NONE. !> Warning: The Langfuse public API can only create and delete assignments; there is no endpoint to read or list them. Terraform therefore cannot verify that the assignment still exists: an assignment removed outside Terraform is not detected and not restored until the resource is replaced. Import is not supported.'
+        name: langfuse_annotation_queue_assignment
+        title: langfuse_annotation_queue_assignment Resource - Langfuse
+        examples:
+            - name: annotator
+              manifest: |-
+                {
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}",
+                  "queue_id": "${var.annotation_queue_id}",
+                  "user_id": "${langfuse_organization_membership.annotator.user_id}"
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+                queue_id: var.annotation_queue_id
+                user_id: langfuse_organization_membership.annotator.user_id
+              dependencies:
+                langfuse_organization_membership.annotator: |-
+                    {
+                      "email": "annotator@example.com",
+                      "organization_private_key": "${var.organization_private_key}",
+                      "organization_public_key": "${var.organization_public_key}",
+                      "role": "MEMBER"
+                    }
+        argumentDocs:
+            id: (String) Identifier of the assignment in the form queue_id/user_id.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+            queue_id: (String) ID of the annotation queue. Changing it forces a new assignment.
+            user_id: (String) ID of the user to assign. Changing it forces a new assignment.
+        importStatements: []
+    langfuse_blob_storage_integration:
+        subCategory: ""
+        description: Manages the scheduled blob storage export of a Langfuse project. A project has at most one integration, so its ID equals the project ID. Requires an organization-scoped API key.
+        name: langfuse_blob_storage_integration
+        title: langfuse_blob_storage_integration Resource - Langfuse
+        examples:
+            - name: example
+              manifest: |-
+                {
+                  "access_key_id": "AKIAIOSFODNN7EXAMPLE",
+                  "bucket_name": "langfuse-exports",
+                  "export_frequency": "daily",
+                  "export_mode": "FROM_TODAY",
+                  "file_type": "JSONL",
+                  "organization_private_key": "${var.organization_private_key}",
+                  "organization_public_key": "${var.organization_public_key}",
+                  "prefix": "langfuse/",
+                  "project_id": "${var.project_id}",
+                  "region": "eu-central-1",
+                  "secret_access_key": "${var.export_secret_access_key}",
+                  "type": "S3"
+                }
+              references:
+                organization_private_key: var.organization_private_key
+                organization_public_key: var.organization_public_key
+                project_id: var.project_id
+                secret_access_key: var.export_secret_access_key
+        argumentDocs:
+            access_key_id: (String) The access key ID used when auth_type is ACCESS_KEYS.
+            auth_type: '(String) The authentication type: ACCESS_KEYS (default) or ROLE_ARN.'
+            bucket_name: (String) The bucket (or container) to export to.
+            compressed: (Boolean) Whether exported files are compressed. Defaults to true.
+            enabled: (Boolean) Whether the export is active. Defaults to true.
+            endpoint: (String) The storage endpoint URL. Required for S3_COMPATIBLE and AZURE_BLOB_STORAGE.
+            export_field_groups: (Set of String) The field groups to include in the export. Defaults to the server default. Setting it requires export_source.
+            export_frequency: '(String) How often data is exported: every_20_minutes, hourly, daily, or weekly.'
+            export_mode: '(String) Which data to export: FULL_HISTORY, FROM_TODAY, or FROM_CUSTOM_DATE.'
+            export_source: '(String) The data source to export: LEGACY_TRACES_OBSERVATIONS, OBSERVATIONS_V2, or LEGACY_TRACES_AND_ENRICHED_OBSERVATIONS. Defaults to the server default.'
+            export_start_date: (String) The RFC 3339 start date used when export_mode is FROM_CUSTOM_DATE.
+            external_id: (String) The external ID Langfuse presents when assuming role_arn.
+            file_type: '(String) The export file format: JSON, CSV, JSONL, or PARQUET.'
+            force_path_style: (Boolean) Whether to use path-style bucket addressing. Defaults to false.
+            id: (String) The integration ID, which equals the project ID.
+            organization_private_key: (String, Sensitive) The organization private key used to authenticate API calls.
+            organization_public_key: (String, Sensitive) The organization public key used to authenticate API calls.
+            prefix: (String) The object key prefix for exported files. Defaults to an empty prefix.
+            project_id: (String) The ID of the project whose data is exported.
+            region: (String) The storage region.
+            role_arn: (String) The AWS role ARN to assume when auth_type is ROLE_ARN.
+            secret_access_key: (String, Sensitive) The secret access key used when auth_type is ACCESS_KEYS. The API never returns it, so it cannot be imported and drift is not detected.
+            type: '(String) The storage type: S3, S3_COMPATIBLE, AZURE_BLOB_STORAGE, or GOOGLE_CLOUD_STORAGE.'
+        importStatements:
+            - terraform import langfuse_blob_storage_integration.example "${ORGANIZATION_PUBLIC_KEY}:${ORGANIZATION_PRIVATE_KEY}:${PROJECT_ID}"
+    langfuse_dataset:
+        subCategory: ""
+        description: 'Manage a dataset in a project using project-scoped credentials. The Langfuse API creates or updates a dataset by name, so applying this resource adopts an existing dataset with the same name. Import format: project_public_key:project_secret_key:dataset_name. ~> Note: Datasets cannot be deleted through the Langfuse public API. Destroying this resource removes it from the Terraform state with a warning and leaves the dataset, its items, and its runs in Langfuse; delete it in the Langfuse UI. Renaming a dataset creates a new one and leaves the previous one behind.'
+        name: langfuse_dataset
+        title: langfuse_dataset Resource - Langfuse
+        examples:
+            - name: support_faq
+              manifest: |-
+                {
+                  "description": "Frequently asked support questions with reference answers.",
+                  "expected_output_schema": "${jsonencode({ type = \"string\" })}",
+                  "input_schema": "${jsonencode({\n    type       = \"object\"\n    properties = { question = { type = \"string\" } }\n    required   = [\"question\"]\n  })}",
+                  "metadata": "${jsonencode({ team = \"support\" })}",
+                  "name": "support/faq",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}"
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+        argumentDocs:
+            description: (String) Description of the dataset. Must not be empty; omit the attribute to clear the description.
+            expected_output_schema: (String) JSON Schema, as a JSON string, that the expected output of every dataset item is validated against.
+            id: (String) The unique identifier of the dataset.
+            input_schema: (String) JSON Schema, as a JSON string, that the input of every dataset item is validated against.
+            metadata: (String) Metadata of the dataset as a JSON string. Removing it resets the metadata to an empty object because the API cannot clear it.
+            name: (String) Name of the dataset, unique within the project. Changing it forces a new dataset; the previous one is left in Langfuse.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+        importStatements:
+            - terraform import langfuse_dataset.example "${PROJECT_PUBLIC_KEY}:${PROJECT_SECRET_KEY}:${DATASET_NAME}"
+    langfuse_dataset Data Source - Langfuse:
+        subCategory: ""
+        description: Look up a dataset by name.
+        name: langfuse_dataset Data Source - Langfuse
+        title: langfuse_dataset Data Source - Langfuse
+        argumentDocs:
+            description: (String) The dataset description.
+            expected_output_schema: (String) The JSON Schema that expected outputs are validated against.
+            id: (String) The dataset ID.
+            input_schema: (String) The JSON Schema that item inputs are validated against.
+            metadata: (String) The dataset metadata as a JSON value.
+            name: (String) The dataset name.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+        importStatements: []
+    langfuse_dataset_item:
+        subCategory: ""
+        description: 'Manage a dataset item in a project using project-scoped credentials. Intended for small, curated sets of items that belong in version control; bulk data is better loaded through the Langfuse SDKs. The Langfuse API creates or updates an item by ID, so setting id to an existing item of the same dataset adopts it. Import format: project_public_key:project_secret_key:dataset_item_id. ~> Note: The Langfuse public API ignores null for input, expected_output, and metadata, so a value cannot be cleared in place. Removing one of these attributes forces a new item.'
+        name: langfuse_dataset_item
+        title: langfuse_dataset_item Resource - Langfuse
+        examples:
+            - name: password_reset
+              manifest: |-
+                {
+                  "dataset_name": "${langfuse_dataset.support_faq.name}",
+                  "expected_output": "${jsonencode(\"Use the forgot password link on the sign-in page.\")}",
+                  "input": "${jsonencode({ question = \"How do I reset my password?\" })}",
+                  "metadata": "${jsonencode({ source = \"help-center\" })}",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}"
+                }
+              references:
+                dataset_name: langfuse_dataset.support_faq.name
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+              dependencies:
+                langfuse_dataset.support_faq: |-
+                    {
+                      "name": "support/faq",
+                      "project_public_key": "${var.project_public_key}",
+                      "project_secret_key": "${var.project_secret_key}"
+                    }
+            - name: refund_policy
+              manifest: |-
+                {
+                  "dataset_name": "${langfuse_dataset.support_faq.name}",
+                  "id": "refund-policy",
+                  "input": "${jsonencode({ question = \"What is the refund policy?\" })}",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}"
+                }
+              references:
+                dataset_name: langfuse_dataset.support_faq.name
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+              dependencies:
+                langfuse_dataset.support_faq: |-
+                    {
+                      "name": "support/faq",
+                      "project_public_key": "${var.project_public_key}",
+                      "project_secret_key": "${var.project_secret_key}"
+                    }
+        argumentDocs:
+            dataset_name: (String) Name of the dataset the item belongs to. Changing it forces a new item.
+            expected_output: (String) Expected output of the item as a JSON string. Validated against the expected output schema of the dataset, if any. Removing it forces a new item.
+            id: (String) The unique identifier of the dataset item. Item IDs are unique per project across datasets. Generated by Langfuse when not set. Changing it forces a new item.
+            input: (String) Input of the item as a JSON string. Validated against the input schema of the dataset, if any. Removing it forces a new item.
+            metadata: (String) Metadata of the item as a JSON string. Removing it forces a new item.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+            source_observation_id: (String) ID of the observation the item was derived from. Changing it forces a new item.
+            source_trace_id: (String) ID of the trace the item was derived from. Changing it forces a new item.
+            status: '(String) Status of the item. Valid values: ACTIVE, ARCHIVED. Archived items are skipped by new dataset runs. Defaults to ACTIVE.'
+        importStatements:
+            - terraform import langfuse_dataset_item.example "${PROJECT_PUBLIC_KEY}:${PROJECT_SECRET_KEY}:${DATASET_ITEM_ID}"
+    langfuse_evaluation_rule:
+        subCategory: ""
+        description: 'Manage an evaluation rule in a project using project-scoped credentials. An evaluation rule decides which data is scored and by which evaluators. An enabled rule needs at least one evaluator assignment, and every assignment must map all variables of its evaluator. Import format: project_public_key:project_secret_key:evaluation_rule_id.'
+        name: langfuse_evaluation_rule
+        title: langfuse_evaluation_rule Resource - Langfuse
+        examples:
+            - name: example
+              manifest: |-
+                {
+                  "enabled": true,
+                  "evaluator_assignments": "${jsonencode([\n    {\n      evaluatorId     = langfuse_evaluator.politeness.id\n      variableMapping = [{ variable = \"output\", source = \"output\" }]\n    },\n  ])}",
+                  "filter": "${jsonencode([\n    { type = \"stringOptions\", column = \"name\", operator = \"any of\", value = [\"chat\"] },\n  ])}",
+                  "name": "chat-politeness",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}",
+                  "sampling": 0.25
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+              dependencies:
+                langfuse_evaluator.politeness: |-
+                    {
+                      "name": "politeness",
+                      "output_definition": "${jsonencode({ dataType = \"BOOLEAN\" })}",
+                      "project_public_key": "${var.project_public_key}",
+                      "project_secret_key": "${var.project_secret_key}",
+                      "prompt": "${jsonencode([{ role = \"user\", content = \"Is {{output}} polite?\" }])}",
+                      "type": "llm_as_judge"
+                    }
+        argumentDocs:
+            enabled: (Boolean) Whether the rule evaluates matching data. Defaults to true.
+            evaluator_assignments: (String) Evaluators run by the rule as a JSON array of {evaluatorId, variableMapping} objects, where variableMapping is an array of {variable, source, jsonPath} objects. The array replaces all existing assignments.
+            filter: (String) Conditions that select the data to evaluate as a JSON array of filter objects, for example {type = "stringOptions", column = "name", operator = "any of", value = ["chat"]}. When omitted, the rule matches all data.
+            id: (String) The unique identifier of the evaluation rule.
+            name: (String) Name of the evaluation rule. Names are not unique within a project.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+            sampling: (Number) Fraction of matching data to evaluate, between 0 and 1. Defaults to 1.
+        importStatements:
+            - terraform import langfuse_evaluation_rule.example "${PROJECT_PUBLIC_KEY}:${PROJECT_SECRET_KEY}:${EVALUATION_RULE_ID}"
+    langfuse_evaluator:
+        subCategory: ""
+        description: 'Manage an evaluator in a project using project-scoped credentials. An evaluator describes how to score data; evaluation rules decide which data is scored. Changing the definition (prompt, model, variable mapping, output definition, or source code) creates a new evaluator version; changing only the name or description does not. Code evaluators are only accepted by deployments that have code evaluations enabled. Import format: project_public_key:project_secret_key:evaluator_id.'
+        name: langfuse_evaluator
+        title: langfuse_evaluator Resource - Langfuse
+        examples:
+            - name: example
+              manifest: |-
+                {
+                  "description": "Rates how helpful an answer is.",
+                  "model": "gpt-4o",
+                  "model_provider": "openai",
+                  "name": "helpfulness",
+                  "output_definition": "${jsonencode({\n    dataType                   = \"NUMERIC\"\n    minValue                   = 0\n    maxValue                   = 1\n    scoreReasoningInstructions = \"Explain the rating in one sentence.\"\n  })}",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}",
+                  "prompt": "${jsonencode([\n    { role = \"system\", content = \"You are a strict judge.\" },\n    { role = \"user\", content = \"Rate how helpful {{output}} is as an answer to {{input}}.\" },\n  ])}",
+                  "type": "llm_as_judge",
+                  "variable_mapping": "${jsonencode([\n    { variable = \"input\", source = \"input\" },\n    { variable = \"output\", source = \"output\" },\n  ])}"
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+        argumentDocs:
+            description: (String) Description of the evaluator.
+            id: (String) The unique identifier of the evaluator.
+            model: (String) Model used by an llm_as_judge evaluator. Requires model_provider.
+            model_provider: (String) LLM connection provider used by an llm_as_judge evaluator. When omitted, the project's default evaluation model is used.
+            name: (String) Name of the evaluator.
+            output_definition: (String) Score produced by an llm_as_judge evaluator as a JSON object with dataType (NUMERIC, BOOLEAN, or CATEGORICAL) and its type-specific fields such as minValue, maxValue, categories, shouldAllowMultipleMatches, scoreReasoningInstructions, and scoreValueInstructions. Required for llm_as_judge.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+            prompt: (String) Chat prompt of an llm_as_judge evaluator as a JSON array of {role, content} messages. Variables use the {{variable}} syntax. Required for llm_as_judge.
+            source_code: (String) Source code of a code evaluator. Required for code.
+            source_code_language: '(String) Language of a code evaluator: PYTHON or TYPESCRIPT. Required for code.'
+            status: '(String) Status of the evaluator: active or paused. Langfuse pauses an evaluator that has no usable model.'
+            type: '(String) Type of the evaluator: llm_as_judge or code. Changing it forces a new evaluator.'
+            variable_mapping: (String) Default mapping of prompt variables as a JSON array of {variable, source, jsonPath} objects. source is one of input, output, metadata, tool_calls, expected_output, experiment_item_metadata.
+            version: (Number) Current version of the evaluator definition.
+        importStatements:
+            - terraform import langfuse_evaluator.example "${PROJECT_PUBLIC_KEY}:${PROJECT_SECRET_KEY}:${EVALUATOR_ID}"
+    langfuse_llm_connection:
+        subCategory: ""
+        description: 'Configure an LLM connection using project-scoped credentials. Langfuse upserts connections by provider_name; applying a name that already exists updates that connection. Changing provider_name replaces the resource. secret_key and extra_headers are write-only at the API and are retained in Terraform state; use a secure state backend. Import format: project_public_key:project_secret_key:connection_id. After import, supply secret_key and any extra_headers in configuration because the API cannot recover them.'
+        name: langfuse_llm_connection
+        title: langfuse_llm_connection Resource - Langfuse
+        examples:
+            - name: example
+              manifest: |-
+                {
+                  "adapter": "openai",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}",
+                  "provider_name": "openai-development",
+                  "secret_key": "${var.llm_secret_key}",
+                  "with_default_models": true
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+                secret_key: var.llm_secret_key
+        argumentDocs:
+            adapter: '(String) The LLM service type. Valid values: anthropic, openai, azure, bedrock, google-vertex-ai, google-ai-studio.'
+            base_url: (String) Optional base URL override for the LLM provider API.
+            config: (String) Adapter-specific configuration as a JSON string.
+            custom_models: (List of String) Optional list of custom model identifiers.
+            extra_headers: (Map of String, Sensitive) Optional map of additional HTTP headers for LLM API requests.
+            id: (String) The unique identifier (UUID) of the LLM connection.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+            provider_name: (String) The unique name identifying this LLM connection within the project. Changing this value destroys and recreates the resource, as the provider name is the upsert key.
+            secret_key: (String, Sensitive) The API authentication key for the LLM provider.
+            with_default_models: (Boolean) Whether to include default models. Defaults to true if not set.
+        importStatements:
+            - |-
+              # The API cannot return the LLM secret or extra header values after import.
+              # Supply those values in configuration before applying.
+              terraform import langfuse_llm_connection.example "${PROJECT_PUBLIC_KEY}:${PROJECT_SECRET_KEY}:${CONNECTION_ID}"
+    langfuse_model:
+        subCategory: ""
+        description: 'Manage a custom model definition (name matching and pricing) in a project using project-scoped credentials. Set either the flat prices (input_price, output_price, total_price) or pricing_tiers, not both. Langfuse-managed built-in models cannot be modified or deleted through the API and cannot be managed by this resource. Import format: project_public_key:project_secret_key:model_id.'
+        name: langfuse_model
+        title: langfuse_model Resource - Langfuse
+        examples:
+            - name: flat
+              manifest: |-
+                {
+                  "input_price": 0.000001,
+                  "match_pattern": "(?i)^(internal-llm)$",
+                  "model_name": "internal-llm",
+                  "output_price": 0.000002,
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}",
+                  "unit": "TOKENS"
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+            - name: tiered
+              manifest: |-
+                {
+                  "match_pattern": "(?i)^(internal-llm-long-context)$",
+                  "model_name": "internal-llm-long-context",
+                  "pricing_tiers": "${jsonencode([\n    {\n      name       = \"Standard\"\n      isDefault  = true\n      priority   = 0\n      conditions = []\n      prices     = { input = 0.000001, output = 0.000002 }\n    },\n    {\n      name      = \"Long context\"\n      isDefault = false\n      priority  = 1\n      conditions = [{\n        usageDetailPattern = \"input\"\n        operator           = \"gt\"\n        value              = 200000\n        caseSensitive      = false\n      }]\n      prices = { input = 0.000002, output = 0.000004 }\n    },\n  ])}",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}",
+                  "start_date": "2026-01-01T00:00:00Z",
+                  "tokenizer_config": "${jsonencode({\n    tokenizerModel   = \"gpt-4o\"\n    tokensPerMessage = 3\n    tokensPerName    = 1\n  })}",
+                  "tokenizer_id": "openai",
+                  "unit": "TOKENS"
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+        argumentDocs:
+            id: (String) The unique identifier of the model.
+            input_price: (Number) Price in USD per input unit.
+            match_pattern: (String) Regular expression matched against the model name of ingested generations, for example (?i)^(gpt-4o)$.
+            model_name: (String) Name of the model definition. Usage is attributed to the newest definition whose match_pattern matches.
+            output_price: (Number) Price in USD per output unit.
+            pricing_tiers: (String) Pricing tiers as a JSON array string. Each tier has name, isDefault, priority, conditions, and prices. Exactly one tier must be the default tier with priority 0 and no conditions.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+            start_date: (String) RFC 3339 timestamp from which this definition applies. Omit to apply it to all generations.
+            tokenizer_config: (String) Tokenizer configuration as a JSON object string.
+            tokenizer_id: '(String) Tokenizer used to count tokens when usage is not ingested. Valid values: openai, claude.'
+            total_price: (Number) Price in USD per total unit. Cannot be combined with input_price or output_price.
+            unit: '(String) Unit of usage. Valid values: CHARACTERS, TOKENS, MILLISECONDS, SECONDS, IMAGES, REQUESTS.'
+        importStatements:
+            - terraform import langfuse_model.example "${PROJECT_PUBLIC_KEY}:${PROJECT_SECRET_KEY}:${MODEL_ID}"
+    langfuse_organization:
+        subCategory: ""
+        description: Create and manage a Langfuse organization using the provider's admin API key. Requires Langfuse Enterprise. Remove the organization's projects before destroying it; Langfuse rejects deletion while projects remain. Import uses the organization ID.
+        name: langfuse_organization
+        title: langfuse_organization Resource - Langfuse
+        examples:
+            - name: example
+              manifest: |-
+                {
+                  "metadata": {
+                    "environment": "development"
+                  },
+                  "name": "Example Organization"
+                }
+        argumentDocs:
+            id: (String) The organization ID.
             metadata: (Map of String) Metadata for the organization as key-value pairs.
             name: (String) The display name of the organization.
-        importStatements: []
-    langfuse_organization_api_key Resource - Langfuse:
+        importStatements:
+            - terraform import langfuse_organization.example "$ORGANIZATION_ID"
+    langfuse_organization_api_key:
         subCategory: ""
-        name: langfuse_organization_api_key Resource - Langfuse
+        description: Create an organization-scoped API key using the provider's admin API key. Requires Langfuse Enterprise. Use this key for projects and memberships. Secret values are returned only at creation and are retained in Terraform state; use a secure state backend. Changing organization_id replaces the key. Import is not supported.
+        name: langfuse_organization_api_key
         title: langfuse_organization_api_key Resource - Langfuse
+        examples:
+            - name: example
+              manifest: |-
+                {
+                  "organization_id": "${langfuse_organization.example.id}"
+                }
+              references:
+                organization_id: langfuse_organization.example.id
+              dependencies:
+                langfuse_organization.example: |-
+                    {
+                      "name": "Example Organization"
+                    }
         argumentDocs:
-            id: (String) The ID of this resource.
+            id: (String) The API key ID.
             organization_id: (String) The Langfuse organization the key belongs to.
             public_key: (String, Sensitive) The public value of the API key (only returned at creation time).
             secret_key: (String, Sensitive) The secret value of the API key (only returned at creation time).
         importStatements: []
+    langfuse_organization_llm_connection:
+        subCategory: ""
+        description: 'Manages an organization-level LLM connection, which is available to every project of the organization. Requires an organization-scoped API key. Langfuse upserts connections by provider_name; applying a name that already exists updates that connection. secret_key and extra_headers are write-only at the API and are retained in Terraform state; use a secure state backend. Changes made to them outside Terraform are not detected. Import format: organization_public_key:organization_private_key:connection_id. After import, supply secret_key and any extra_headers in configuration because the API cannot recover them.'
+        name: langfuse_organization_llm_connection
+        title: langfuse_organization_llm_connection Resource - Langfuse
+        examples:
+            - name: example
+              manifest: |-
+                {
+                  "adapter": "openai",
+                  "custom_models": [
+                    "gpt-4o-mini"
+                  ],
+                  "organization_private_key": "${var.organization_private_key}",
+                  "organization_public_key": "${var.organization_public_key}",
+                  "provider_name": "openai-shared",
+                  "secret_key": "${var.llm_secret_key}"
+                }
+              references:
+                organization_private_key: var.organization_private_key
+                organization_public_key: var.organization_public_key
+                secret_key: var.llm_secret_key
+            - name: bedrock
+              manifest: |-
+                {
+                  "adapter": "bedrock",
+                  "config": "${jsonencode({ region = \"eu-central-1\" })}",
+                  "organization_private_key": "${var.organization_private_key}",
+                  "organization_public_key": "${var.organization_public_key}",
+                  "provider_name": "bedrock-shared",
+                  "secret_key": "${var.llm_secret_key}"
+                }
+              references:
+                organization_private_key: var.organization_private_key
+                organization_public_key: var.organization_public_key
+                secret_key: var.llm_secret_key
+        argumentDocs:
+            adapter: '(String) The LLM service type. Valid values: anthropic, openai, azure, bedrock, google-vertex-ai, google-ai-studio.'
+            base_url: (String) Base URL override for the LLM provider API. Langfuse rejects hosts it cannot resolve.
+            config: (String) Adapter-specific configuration as a JSON object. Required for bedrock (must contain region), optional for google-vertex-ai (must contain location), and not supported by other adapters.
+            custom_models: (List of String) Custom model identifiers offered by this connection.
+            extra_headers: (Map of String, Sensitive) Additional HTTP headers sent with LLM API requests.
+            id: (String) The unique identifier of the LLM connection.
+            organization_private_key: (String, Sensitive) The organization private key used to authenticate API calls.
+            organization_public_key: (String, Sensitive) The organization public key used to authenticate API calls.
+            provider_name: (String) The unique name of the connection within the organization. It is the upsert key, so changing it replaces the resource.
+            secret_key: (String, Sensitive) The API authentication key for the LLM provider.
+            with_default_models: (Boolean) Whether to offer the adapter's default models. Defaults to true.
+        importStatements:
+            - |-
+              # The API cannot return the LLM secret or extra header values after import.
+              # Supply those values in configuration before applying.
+              terraform import langfuse_organization_llm_connection.example "${ORGANIZATION_PUBLIC_KEY}:${ORGANIZATION_PRIVATE_KEY}:${CONNECTION_ID}"
     langfuse_organization_membership:
         subCategory: ""
-        description: Manages membership in a Langfuse organization.
+        description: 'Manage a user''s role in a Langfuse organization using organization-scoped credentials. The resource uses SCIM to create a user when necessary, which requires Enterprise support. Destroy removes organization membership, not the user account. Changing email replaces the resource; changing organization credentials updates it in place. The new credentials must belong to the same organization; to move a member to another organization, replace the resource. If the stored credentials are rejected (401), for example because the API key was deleted, the membership is removed from state and recreated with the configured credentials on the next apply. A 401 can also come from a wrong host or a proxy, and a destroy with rejected credentials leaves the member in the organization. Import format: user_id,organization_public_key,organization_private_key. Import credentials are stored in state. status and username are deprecated compatibility attributes because the API does not return them.'
         name: langfuse_organization_membership
         title: langfuse_organization_membership Resource - Langfuse
         examples:
-            - name: admin_user
+            - name: example
               manifest: |-
                 {
-                  "email": "admin@example.com",
-                  "organization_private_key": "${langfuse_organization_api_key.example_org_key.secret_key}",
-                  "organization_public_key": "${langfuse_organization_api_key.example_org_key.public_key}",
-                  "role": "ADMIN"
-                }
-              references:
-                organization_private_key: langfuse_organization_api_key.example_org_key.secret_key
-                organization_public_key: langfuse_organization_api_key.example_org_key.public_key
-              dependencies:
-                langfuse_organization.example_org: |-
-                    {
-                      "metadata": {
-                        "department": "engineering",
-                        "region": "us-east-1"
-                      },
-                      "name": "My Organization"
-                    }
-                langfuse_organization_api_key.example_org_key: |-
-                    {
-                      "organization_id": "${langfuse_organization.example_org.id}"
-                    }
-            - name: member_user
-              manifest: |-
-                {
-                  "email": "member@example.com",
-                  "organization_private_key": "${langfuse_organization_api_key.example_org_key.secret_key}",
-                  "organization_public_key": "${langfuse_organization_api_key.example_org_key.public_key}",
+                  "email": "${var.member_email}",
+                  "organization_private_key": "${var.organization_private_key}",
+                  "organization_public_key": "${var.organization_public_key}",
                   "role": "MEMBER"
                 }
               references:
-                organization_private_key: langfuse_organization_api_key.example_org_key.secret_key
-                organization_public_key: langfuse_organization_api_key.example_org_key.public_key
-              dependencies:
-                langfuse_organization.example_org: |-
-                    {
-                      "metadata": {
-                        "department": "engineering",
-                        "region": "us-east-1"
-                      },
-                      "name": "My Organization"
-                    }
-                langfuse_organization_api_key.example_org_key: |-
-                    {
-                      "organization_id": "${langfuse_organization.example_org.id}"
-                    }
-            - name: viewer_user
-              manifest: |-
-                {
-                  "email": "viewer@example.com",
-                  "organization_private_key": "${langfuse_organization_api_key.example_org_key.secret_key}",
-                  "organization_public_key": "${langfuse_organization_api_key.example_org_key.public_key}",
-                  "role": "VIEWER"
-                }
-              references:
-                organization_private_key: langfuse_organization_api_key.example_org_key.secret_key
-                organization_public_key: langfuse_organization_api_key.example_org_key.public_key
-              dependencies:
-                langfuse_organization.example_org: |-
-                    {
-                      "metadata": {
-                        "department": "engineering",
-                        "region": "us-east-1"
-                      },
-                      "name": "My Organization"
-                    }
-                langfuse_organization_api_key.example_org_key: |-
-                    {
-                      "organization_id": "${langfuse_organization.example_org.id}"
-                    }
+                email: var.member_email
+                organization_private_key: var.organization_private_key
+                organization_public_key: var.organization_public_key
         argumentDocs:
             email: (String) The email address of the user to invite.
-            id: (String) The unique identifier of the membership.
+            id: (String) The user ID of the organization membership.
+            name: (String) The name of the user, as returned by Langfuse.
             organization_private_key: (String, Sensitive) Organization private key to authenticate the call.
             organization_public_key: (String, Sensitive) Organization public key to authenticate the call.
-            role: '(String) The role to assign to the user. Valid values are: ADMIN, MEMBER, VIEWER.'
-            status: (String) The status of the membership invitation.
+            role: '(String) The role to assign to the user. Valid values are: OWNER, ADMIN, MEMBER, VIEWER, NONE.'
+            status: (String, Deprecated) Deprecated compatibility attribute. Langfuse does not return membership status; it remains an empty string for existing state compatibility.
             user_id: (String) The unique identifier of the user.
-            username: (String) The username of the user.
+            username: (String, Deprecated) Deprecated compatibility attribute. Langfuse does not return a membership username; it remains an empty string for existing state compatibility.
+        importStatements:
+            - |-
+              # Avoid putting literal credentials in shell history.
+              # Legacy user-ID-only imports do not populate credentials; use this full format.
+              terraform import langfuse_organization_membership.example "${USER_ID},${ORGANIZATION_PUBLIC_KEY},${ORGANIZATION_PRIVATE_KEY}"
+    langfuse_organizations Data Source - Langfuse:
+        subCategory: ""
+        description: List all organizations of the Langfuse instance using the provider's admin API key. Requires Langfuse Enterprise.
+        name: langfuse_organizations Data Source - Langfuse
+        title: langfuse_organizations Data Source - Langfuse
+        argumentDocs:
+            id: (String) The organization ID.
+            metadata: (Map of String) The organization metadata.
+            name: (String) The organization name.
+            organizations: (Attributes List) The organizations of the Langfuse instance. (see below for nested schema)
         importStatements: []
     langfuse_project:
         subCategory: ""
+        description: 'Create and manage a project using organization-scoped API credentials. Changing organization_id replaces the project. Project deletion is asynchronous. The read API does not return retention_days, so the provider preserves configured retention in state; imports initially use 0. Import format: project_id,organization_id,organization_public_key,organization_private_key. Import credentials are stored in state.'
         name: langfuse_project
         title: langfuse_project Resource - Langfuse
         examples:
-            - name: my_project
+            - name: example
               manifest: |-
                 {
-                  "name": "My Project",
-                  "organization_id": "${local.langfuse_organization_id}",
-                  "organization_private_key": "${local.langfuse_secret_key}",
-                  "organization_public_key": "${local.langfuse_public_key}"
+                  "metadata": {
+                    "environment": "development"
+                  },
+                  "name": "Example Project",
+                  "organization_id": "${var.organization_id}",
+                  "organization_private_key": "${var.organization_private_key}",
+                  "organization_public_key": "${var.organization_public_key}",
+                  "retention_days": 90
                 }
               references:
-                organization_id: local.langfuse_organization_id
-                organization_private_key: local.langfuse_secret_key
-                organization_public_key: local.langfuse_public_key
+                organization_id: var.organization_id
+                organization_private_key: var.organization_private_key
+                organization_public_key: var.organization_public_key
         argumentDocs:
             id: (String) The ID of this resource.
             metadata: (Map of String) Metadata for the project as key-value pairs.
@@ -132,11 +584,42 @@ resources:
             organization_private_key: (String, Sensitive) Organization private key to authenticate the call.
             organization_public_key: (String, Sensitive) Organization public key to authenticate the call.
             retention_days: (Number) The retention period for the project in days. If not set, or set with a value of 0, data will be stored indefinitely.
-        importStatements: []
-    langfuse_project_api_key Resource - Langfuse:
+        importStatements:
+            - |-
+              # Avoid putting literal credentials in shell history.
+              terraform import langfuse_project.example "${PROJECT_ID},${ORGANIZATION_ID},${ORGANIZATION_PUBLIC_KEY},${ORGANIZATION_PRIVATE_KEY}"
+    langfuse_project Data Source - Langfuse:
         subCategory: ""
-        name: langfuse_project_api_key Resource - Langfuse
+        description: Look up the project that a project-scoped API key belongs to.
+        name: langfuse_project Data Source - Langfuse
+        title: langfuse_project Data Source - Langfuse
+        argumentDocs:
+            id: (String) The project ID.
+            metadata: (String) The project metadata as a JSON object.
+            name: (String) The project name.
+            organization_id: (String) The ID of the organization that owns the project.
+            organization_name: (String) The name of the organization that owns the project.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+        importStatements: []
+    langfuse_project_api_key:
+        subCategory: ""
+        description: Create a project-scoped API key using organization-scoped credentials. Secret values are returned only at creation and retained in Terraform state; use a secure state backend. Changing project_id or note replaces the key and its credentials. Import is not supported.
+        name: langfuse_project_api_key
         title: langfuse_project_api_key Resource - Langfuse
+        examples:
+            - name: example
+              manifest: |-
+                {
+                  "note": "Managed by Terraform",
+                  "organization_private_key": "${var.organization_private_key}",
+                  "organization_public_key": "${var.organization_public_key}",
+                  "project_id": "${var.project_id}"
+                }
+              references:
+                organization_private_key: var.organization_private_key
+                organization_public_key: var.organization_public_key
+                project_id: var.project_id
         argumentDocs:
             id: (String) The ID of this resource.
             note: '(String) Optional note for the API key (POST /api/public/projects/{projectId}/apiKeys). Because the Langfuse public API only accepts a note at creation time, changing this attribute forces replacement: the old key is deleted and a new one is created (new id and credentials).'
@@ -145,4 +628,259 @@ resources:
             project_id: (String) The ID of the project the key belongs to.
             public_key: (String, Sensitive) The public value of the API key (only returned at creation time).
             secret_key: (String, Sensitive) The secret value of the API key (only returned at creation time).
+        importStatements: []
+    langfuse_project_membership:
+        subCategory: ""
+        description: 'Manage project membership using organization-scoped credentials. The user must already be a member of the organization. Destroy removes project membership, not the user or organization membership. Import format: project_id,user_id,organization_public_key,organization_private_key. Import credentials are stored in state.'
+        name: langfuse_project_membership
+        title: langfuse_project_membership Resource - Langfuse
+        examples:
+            - name: example
+              manifest: |-
+                {
+                  "email": "${var.member_email}",
+                  "organization_private_key": "${var.organization_private_key}",
+                  "organization_public_key": "${var.organization_public_key}",
+                  "project_id": "${var.project_id}",
+                  "role": "MEMBER"
+                }
+              references:
+                email: var.member_email
+                organization_private_key: var.organization_private_key
+                organization_public_key: var.organization_public_key
+                project_id: var.project_id
+        argumentDocs:
+            email: (String) The email address of the user to add to the project.
+            id: (String) The unique identifier of the project membership.
+            name: (String) The name of the user.
+            organization_private_key: (String, Sensitive) Organization private key to authenticate the call.
+            organization_public_key: (String, Sensitive) Organization public key to authenticate the call.
+            project_id: (String) The ID of the project.
+            role: '(String) The role to assign to the user. Valid values are: OWNER, ADMIN, MEMBER, VIEWER, NONE.'
+            user_id: (String) The unique identifier of the user.
+        importStatements:
+            - |-
+              # Avoid putting literal credentials in shell history.
+              terraform import langfuse_project_membership.example "${PROJECT_ID},${USER_ID},${ORGANIZATION_PUBLIC_KEY},${ORGANIZATION_PRIVATE_KEY}"
+    langfuse_projects Data Source - Langfuse:
+        subCategory: ""
+        description: List the projects of the organization that an organization-scoped API key belongs to.
+        name: langfuse_projects Data Source - Langfuse
+        title: langfuse_projects Data Source - Langfuse
+        argumentDocs:
+            id: (String) The project ID.
+            metadata: (String) The project metadata as a JSON object.
+            name: (String) The project name.
+            organization_private_key: (String, Sensitive) The organization private key used to authenticate API calls.
+            organization_public_key: (String, Sensitive) The organization public key used to authenticate API calls.
+            projects: (Attributes List) The projects of the organization. (see below for nested schema)
+        importStatements: []
+    langfuse_prompt:
+        subCategory: ""
+        description: 'Manage a prompt in a project using project-scoped credentials. Prompt versions are immutable in Langfuse: changing prompt, config, tags, or commit_message, or removing a label, creates a new version and moves the configured labels to it. Adding labels updates the current version in place. Earlier versions are kept until the resource is destroyed, which deletes the prompt with all of its versions. The resource tracks the version it created; versions created outside Terraform are left alone. Import format: project_public_key:project_secret_key:prompt_name (imports the latest version).'
+        name: langfuse_prompt
+        title: langfuse_prompt Resource - Langfuse
+        examples:
+            - name: summarize
+              manifest: |-
+                {
+                  "commit_message": "Managed by Terraform",
+                  "config": "${jsonencode({\n    model       = \"gpt-4o\"\n    temperature = 0.2\n  })}",
+                  "labels": [
+                    "production"
+                  ],
+                  "name": "support/summarize",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}",
+                  "prompt": "Summarize the following ticket in three sentences:\n\n{{ticket}}",
+                  "tags": [
+                    "support"
+                  ]
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+            - name: assistant
+              manifest: |-
+                {
+                  "labels": [
+                    "production"
+                  ],
+                  "name": "support/assistant",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}",
+                  "prompt": "${jsonencode([\n    { role = \"system\", content = \"You are a support assistant for {{product}}.\" },\n    { type = \"placeholder\", name = \"history\" },\n    { role = \"user\", content = \"{{question}}\" },\n  ])}",
+                  "type": "chat"
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+        argumentDocs:
+            commit_message: (String) Commit message of the tracked version.
+            config: (String) Arbitrary configuration stored with the prompt version (for example model parameters) as a JSON object string.
+            id: (String) The name of the prompt.
+            labels: (Set of String) Labels of the tracked version, for example production. A label points to one version at a time. The latest label is managed by Langfuse and cannot be set.
+            name: (String) Name of the prompt, unique within the project. Use slashes to place it in folders. Changing it forces a new prompt.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+            prompt: (String) Content of the prompt. For text prompts, the prompt text. For chat prompts, a JSON array string of messages ({role, content}) and placeholders ({type = "placeholder", name}).
+            tags: (Set of String) Tags of the prompt. Tags apply to all versions of the prompt.
+            type: '(String) Type of the prompt. Valid values: text, chat. Defaults to text. Changing it forces a new prompt.'
+            version: (Number) Version number tracked by this resource.
+        importStatements:
+            - terraform import langfuse_prompt.example "${PROJECT_PUBLIC_KEY}:${PROJECT_SECRET_KEY}:${PROMPT_NAME}"
+    langfuse_prompt Data Source - Langfuse:
+        subCategory: ""
+        description: Read one version of a prompt. Select it by version or by label; without either, Langfuse returns the version labelled production. Prompt dependencies are resolved in the returned content.
+        name: langfuse_prompt Data Source - Langfuse
+        title: langfuse_prompt Data Source - Langfuse
+        argumentDocs:
+            commit_message: (String) The commit message of the version that was read.
+            config: (String) The prompt config as a JSON value.
+            label: (String) The label of the version to read, for example production or latest. Conflicts with version.
+            labels: (Set of String) The labels of the version that was read.
+            name: (String) The prompt name.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+            prompt: (String) The prompt content. Chat prompts are returned as a JSON-encoded list of messages; decode with jsondecode.
+            tags: (Set of String) The tags of the prompt.
+            type: '(String) The prompt type: text or chat.'
+            version: (Number) The version to read. Conflicts with label. Always set to the version that was read.
+        importStatements: []
+    langfuse_score_config:
+        subCategory: ""
+        description: 'Manage a score config (the schema that scores of a given name must follow) in a project using project-scoped credentials. Import format: project_public_key:project_secret_key:score_config_id. ~> Note: Score configs cannot be deleted through the Langfuse public API. Destroying this resource archives the score config (is_archived = true) and removes it from the Terraform state; the archived score config stays in Langfuse. Replacing the resource likewise leaves the previous score config behind as archived. Archived score configs do not reserve their name.'
+        name: langfuse_score_config
+        title: langfuse_score_config Resource - Langfuse
+        examples:
+            - name: accuracy
+              manifest: |-
+                {
+                  "data_type": "NUMERIC",
+                  "description": "How accurate the answer is, from 0 (wrong) to 1 (correct).",
+                  "max_value": 1,
+                  "min_value": 0,
+                  "name": "accuracy",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}"
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+            - name: tone
+              manifest: |-
+                {
+                  "categories": [
+                    {
+                      "label": "formal",
+                      "value": 0
+                    },
+                    {
+                      "label": "casual",
+                      "value": 1
+                    }
+                  ],
+                  "data_type": "CATEGORICAL",
+                  "name": "tone",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}"
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+            - name: hallucination
+              manifest: |-
+                {
+                  "data_type": "BOOLEAN",
+                  "name": "hallucination",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}"
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+        argumentDocs:
+            categories: (Attributes List) Categories for CATEGORICAL scores. Required for CATEGORICAL and not allowed for other data types; BOOLEAN score configs get True/False categories from Langfuse automatically. (see below for nested schema)
+            data_type: '(String) Data type of the scores. Valid values: NUMERIC, BOOLEAN, CATEGORICAL, TEXT. Changing it forces a new score config.'
+            description: (String) Description shown to annotators. Must not be empty; omit the attribute to clear the description.
+            id: (String) The unique identifier of the score config.
+            is_archived: (Boolean) Whether the score config is archived. Archived score configs cannot be used for new scores. Defaults to false.
+            label: (String) Label of the category.
+            max_value: (Number) Maximum value for NUMERIC scores. Removing it forces a new score config.
+            min_value: (Number) Minimum value for NUMERIC scores. Removing it forces a new score config.
+            name: (String) Name of the score config. Scores with this name are validated against it.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+            value: (Number) Numeric value of the category.
+        importStatements:
+            - terraform import langfuse_score_config.example "${PROJECT_PUBLIC_KEY}:${PROJECT_SECRET_KEY}:${SCORE_CONFIG_ID}"
+    langfuse_score_config Data Source - Langfuse:
+        subCategory: ""
+        description: Look up a score config by name, for example to reference it from an annotation queue. Archived score configs are ignored; the lookup fails unless exactly one active score config has the name.
+        name: langfuse_score_config Data Source - Langfuse
+        title: langfuse_score_config Data Source - Langfuse
+        argumentDocs:
+            categories: (Attributes List) The categories of a categorical or boolean score config. (see below for nested schema)
+            data_type: '(String) The data type: NUMERIC, CATEGORICAL, BOOLEAN, or TEXT.'
+            description: (String) The description of the score config.
+            id: (String) The score config ID.
+            label: (String) The category label.
+            max_value: (Number) The maximum value of a numeric score config.
+            min_value: (Number) The minimum value of a numeric score config.
+            name: (String) The name of the score config.
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+            value: (Number) The numeric value of the category.
+        importStatements: []
+    langfuse_skill:
+        subCategory: ""
+        description: 'Manage a skill in a project using project-scoped credentials. A skill is a versioned set of text files with a root SKILL.md whose YAML frontmatter holds the skill name and description. The resource tracks one version: changing the files or the commit message creates a new version, while labels and tags are changed in place. Versions created outside Terraform are not tracked. Destroying the resource deletes all versions of the skill. Import format: project_public_key:project_secret_key:skill_name (imports the latest version).'
+        name: langfuse_skill
+        title: langfuse_skill Resource - Langfuse
+        examples:
+            - name: example
+              manifest: |-
+                {
+                  "commit_message": "Initial version",
+                  "files": {
+                    "SKILL.md": "---\nname: release-notes\ndescription: Write release notes from a list of merged changes.\n---\n# Release notes\n\nGroup the changes by type and follow references/style.md.\n",
+                    "references/style.md": "Use short, imperative sentences.\n"
+                  },
+                  "labels": [
+                    "production"
+                  ],
+                  "name": "release-notes",
+                  "project_public_key": "${var.project_public_key}",
+                  "project_secret_key": "${var.project_secret_key}",
+                  "tags": [
+                    "docs"
+                  ]
+                }
+              references:
+                project_public_key: var.project_public_key
+                project_secret_key: var.project_secret_key
+        argumentDocs:
+            commit_message: (String) Commit message of the tracked version.
+            description: (String) Description of the skill, read from the SKILL.md frontmatter.
+            files: (Map of String) Files of the skill as a map of path to UTF-8 text content. Must contain a root SKILL.md that starts with YAML frontmatter holding name and description.
+            id: (String) The name of the skill.
+            labels: (Set of String) Labels of the tracked version, for example production. A label points to one version at a time. The latest label is managed by Langfuse and cannot be set.
+            name: '(String) Name of the skill: lowercase letters, numbers, and single hyphens. It must equal the name in the SKILL.md frontmatter. Changing it forces a new skill.'
+            project_public_key: (String, Sensitive) The project public key used to authenticate API calls.
+            project_secret_key: (String, Sensitive) The project secret key used to authenticate API calls.
+            tags: (Set of String) Tags of the skill. Tags apply to all versions of the skill.
+            version: (Number) Version number tracked by this resource.
+        importStatements:
+            - terraform import langfuse_skill.example "${PROJECT_PUBLIC_KEY}:${PROJECT_SECRET_KEY}:${SKILL_NAME}"
+    langfuse_user Data Source - Langfuse:
+        subCategory: ""
+        description: Look up a member of the organization by email address through the SCIM API, for example to obtain the user ID for an annotation queue assignment. Requires an organization-scoped API key.
+        name: langfuse_user Data Source - Langfuse
+        title: langfuse_user Data Source - Langfuse
+        argumentDocs:
+            email: (String) The email address of the user.
+            id: (String) The user ID.
+            name: (String) The display name of the user.
+            organization_private_key: (String, Sensitive) The organization private key used to authenticate API calls.
+            organization_public_key: (String, Sensitive) The organization public key used to authenticate API calls.
         importStatements: []

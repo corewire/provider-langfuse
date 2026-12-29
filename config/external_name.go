@@ -4,16 +4,18 @@ import (
 	"github.com/crossplane/upjet/v2/pkg/config"
 )
 
+var computedID = config.FrameworkResourceWithComputedIdentifier("id", "placeholder")
+
 // ExternalNameConfigs contains all external name configurations for this
 // provider.
 var ExternalNameConfigs = map[string]config.ExternalName{
-	"langfuse_organization":            config.IdentifierFromProvider,
-	"langfuse_organization_api_key":    config.IdentifierFromProvider,
-	"langfuse_organization_membership": config.IdentifierFromProvider,
-	"langfuse_project":                 config.IdentifierFromProvider,
-	"langfuse_project_api_key":         config.IdentifierFromProvider,
-	"langfuse_project_membership":      config.IdentifierFromProvider,
-	"langfuse_llm_connection":          config.IdentifierFromProvider,
+	"langfuse_dataset":         computedID,
+	"langfuse_dataset_item":    computedID,
+	"langfuse_evaluation_rule": computedID,
+	"langfuse_evaluator":       computedID,
+	"langfuse_llm_connection":  computedID,
+	"langfuse_prompt":          computedID,
+	"langfuse_score_config":    computedID,
 }
 
 // ExternalNameConfigurations applies all external name configs listed in the

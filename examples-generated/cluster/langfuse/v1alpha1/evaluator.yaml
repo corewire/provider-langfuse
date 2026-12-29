@@ -1,0 +1,34 @@
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: Evaluator
+metadata:
+  annotations:
+    meta.upbound.io/example-id: langfuse/v1alpha1/evaluator
+  labels:
+    testing.upbound.io/example-name: example
+  name: example
+spec:
+  forProvider:
+    description: Rates how helpful an answer is.
+    model: gpt-4o
+    modelProvider: openai
+    name: helpfulness
+    outputDefinition: |-
+      ${jsonencode({
+          dataType                   = "NUMERIC"
+          minValue                   = 0
+          maxValue                   = 1
+          scoreReasoningInstructions = "Explain the rating in one sentence."
+        })}
+    project_public_key: ${var.project_public_key}
+    project_secret_key: ${var.project_secret_key}
+    prompt: |-
+      ${jsonencode([
+          { role = "system", content = "You are a strict judge." },
+          { role = "user", content = "Rate how helpful {{output}} is as an answer to {{input}}." },
+        ])}
+    type: llm_as_judge
+    variableMapping: |-
+      ${jsonencode([
+          { variable = "input", source = "input" },
+          { variable = "output", source = "output" },
+        ])}

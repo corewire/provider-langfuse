@@ -1,0 +1,45 @@
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: EvaluationRule
+metadata:
+  annotations:
+    meta.upbound.io/example-id: langfuse/v1alpha1/evaluationrule
+  labels:
+    testing.upbound.io/example-name: example
+  name: example
+spec:
+  forProvider:
+    enabled: true
+    evaluatorAssignments: |-
+      ${jsonencode([
+          {
+            evaluatorId     = langfuse_evaluator.politeness.id
+            variableMapping = [{ variable = "output", source = "output" }]
+          },
+        ])}
+    filter: |-
+      ${jsonencode([
+          { type = "stringOptions", column = "name", operator = "any of", value = ["chat"] },
+        ])}
+    name: chat-politeness
+    project_public_key: ${var.project_public_key}
+    project_secret_key: ${var.project_secret_key}
+    sampling: 0.25
+
+---
+
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: Evaluator
+metadata:
+  annotations:
+    meta.upbound.io/example-id: /v1alpha1/evaluationrule
+  labels:
+    testing.upbound.io/example-name: politeness
+  name: politeness
+spec:
+  forProvider:
+    name: politeness
+    outputDefinition: ${jsonencode({ dataType = "BOOLEAN" })}
+    project_public_key: ${var.project_public_key}
+    project_secret_key: ${var.project_secret_key}
+    prompt: ${jsonencode([{ role = "user", content = "Is {{output}} polite?" }])}
+    type: llm_as_judge

@@ -1,0 +1,28 @@
+apiVersion: langfuse.m.crossplane.io/v1alpha1
+kind: Prompt
+metadata:
+  annotations:
+    meta.upbound.io/example-id: langfuse/v1alpha1/prompt
+  labels:
+    testing.upbound.io/example-name: summarize
+  name: summarize
+  namespace: crossplane-system
+spec:
+  forProvider:
+    commitMessage: Managed by Terraform
+    config: |-
+      ${jsonencode({
+          model       = "gpt-4o"
+          temperature = 0.2
+        })}
+    labels:
+    - production
+    name: support/summarize
+    project_public_key: ${var.project_public_key}
+    project_secret_key: ${var.project_secret_key}
+    prompt: |-
+      Summarize the following ticket in three sentences:
+
+      {{ticket}}
+    tags:
+    - support

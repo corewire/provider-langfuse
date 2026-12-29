@@ -9,13 +9,13 @@ import (
 
 	"github.com/crossplane/upjet/v2/pkg/controller"
 
-	apikey "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/apikey"
-	connection "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/connection"
-	membership "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/membership"
-	organization "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/organization"
-	organizationapikey "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/organizationapikey"
-	organizationmembership "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/organizationmembership"
-	project "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/project"
+	dataset "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/dataset"
+	datasetitem "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/datasetitem"
+	evaluationrule "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/evaluationrule"
+	evaluator "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/evaluator"
+	llmconnection "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/llmconnection"
+	prompt "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/prompt"
+	scoreconfig "github.com/corewire/provider-langfuse/internal/controller/namespaced/langfuse/scoreconfig"
 	providerconfig "github.com/corewire/provider-langfuse/internal/controller/namespaced/providerconfig"
 )
 
@@ -23,13 +23,13 @@ import (
 // the supplied manager.
 func Setup(mgr ctrl.Manager, o controller.Options) error {
 	for _, setup := range []func(ctrl.Manager, controller.Options) error{
-		apikey.Setup,
-		connection.Setup,
-		membership.Setup,
-		organization.Setup,
-		organizationapikey.Setup,
-		organizationmembership.Setup,
-		project.Setup,
+		dataset.Setup,
+		datasetitem.Setup,
+		evaluationrule.Setup,
+		evaluator.Setup,
+		llmconnection.Setup,
+		prompt.Setup,
+		scoreconfig.Setup,
 		providerconfig.Setup,
 	} {
 		if err := setup(mgr, o); err != nil {
@@ -43,13 +43,13 @@ func Setup(mgr ctrl.Manager, o controller.Options) error {
 // the supplied manager gated.
 func SetupGated(mgr ctrl.Manager, o controller.Options) error {
 	for _, setup := range []func(ctrl.Manager, controller.Options) error{
-		apikey.SetupGated,
-		connection.SetupGated,
-		membership.SetupGated,
-		organization.SetupGated,
-		organizationapikey.SetupGated,
-		organizationmembership.SetupGated,
-		project.SetupGated,
+		dataset.SetupGated,
+		datasetitem.SetupGated,
+		evaluationrule.SetupGated,
+		evaluator.SetupGated,
+		llmconnection.SetupGated,
+		prompt.SetupGated,
+		scoreconfig.SetupGated,
 		providerconfig.SetupGated,
 	} {
 		if err := setup(mgr, o); err != nil {
@@ -62,13 +62,13 @@ func SetupGated(mgr ctrl.Manager, o controller.Options) error {
 // SetupWebhookWithManager registers conversion webhooks for all resource kinds in the group.
 func SetupWebhookWithManager(mgr ctrl.Manager) error {
 	for _, setup := range []func(ctrl.Manager) error{
-		apikey.SetupWebhookWithManager,
-		connection.SetupWebhookWithManager,
-		membership.SetupWebhookWithManager,
-		organization.SetupWebhookWithManager,
-		organizationapikey.SetupWebhookWithManager,
-		organizationmembership.SetupWebhookWithManager,
-		project.SetupWebhookWithManager,
+		dataset.SetupWebhookWithManager,
+		datasetitem.SetupWebhookWithManager,
+		evaluationrule.SetupWebhookWithManager,
+		evaluator.SetupWebhookWithManager,
+		llmconnection.SetupWebhookWithManager,
+		prompt.SetupWebhookWithManager,
+		scoreconfig.SetupWebhookWithManager,
 		providerconfig.SetupWebhookWithManager,
 	} {
 		if err := setup(mgr); err != nil {

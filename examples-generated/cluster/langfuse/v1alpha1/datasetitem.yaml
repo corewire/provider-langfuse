@@ -1,0 +1,32 @@
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: DatasetItem
+metadata:
+  annotations:
+    meta.upbound.io/example-id: langfuse/v1alpha1/datasetitem
+  labels:
+    testing.upbound.io/example-name: password_reset
+  name: password-reset
+spec:
+  forProvider:
+    datasetName: support/faq
+    expectedOutput: ${jsonencode("Use the forgot password link on the sign-in page.")}
+    input: ${jsonencode({ question = "How do I reset my password?" })}
+    metadata: ${jsonencode({ source = "help-center" })}
+    project_public_key: ${var.project_public_key}
+    project_secret_key: ${var.project_secret_key}
+
+---
+
+apiVersion: langfuse.crossplane.io/v1alpha1
+kind: Dataset
+metadata:
+  annotations:
+    meta.upbound.io/example-id: /v1alpha1/datasetitem
+  labels:
+    testing.upbound.io/example-name: support_faq
+  name: support-faq
+spec:
+  forProvider:
+    name: support/faq
+    project_public_key: ${var.project_public_key}
+    project_secret_key: ${var.project_secret_key}

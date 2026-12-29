@@ -1,0 +1,281 @@
+package provider
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/Breee/terraform-provider-langfuse/langfuse"
+)
+
+var _ resource.Resource = &organizationResource{}
+var _ resource.ResourceWithImportState = &organizationResource{}
+
+var (
+	orgDeleteRetryInterval = 2 * time.Second
+	orgDeleteRetryTimeout  = 15 * time.Minute
+)
+
+func NewOrganizationResource() resource.Resource {
+	return &organizationResource{}
+}
+
+type organizationResourceModel struct {
+	ID       types.String `tfsdk:"id"`
+	Name     types.String `tfsdk:"name"`
+	Metadata types.Map    `tfsdk:"metadata"`
+}
+
+type organizationResource struct {
+	AdminClient langfuse.AdminClient
+}
+
+func (r *organizationResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+	if req.ProviderData == nil {
+		return
+	}
+
+	r.AdminClient = req.ProviderData.(langfuse.ClientFactory).NewAdminClient()
+}
+
+func (r *organizationResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_organization"
+}
+
+func (r *organizationResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Description: "Create and manage a Langfuse organization using the provider's admin API key. Requires Langfuse Enterprise. " +
+			"Remove the organization's projects before destroying it; Langfuse rejects deletion while projects remain. Import uses the organization ID.",
+		Attributes: map[string]schema.Attribute{
+			"id": schema.StringAttribute{
+				Computed:    true,
+				Description: "The organization ID.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"name": schema.StringAttribute{
+				Required:    true,
+				Description: "The display name of the organization.",
+			},
+			"metadata": schema.MapAttribute{
+				Optional:    true,
+				ElementType: types.StringType,
+				Description: "Metadata for the organization as key-value pairs.",
+			},
+		},
+	}
+}
+
+func (r *organizationResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var data organizationResourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	metadata := make(map[string]string)
+	if !data.Metadata.IsNull() && !data.Metadata.IsUnknown() {
+		resp.Diagnostics.Append(data.Metadata.ElementsAs(ctx, &metadata, false)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	}
+
+	org, err := r.AdminClient.CreateOrganization(ctx, &langfuse.CreateOrganizationRequest{
+		Name:     data.Name.ValueString(),
+		Metadata: metadata,
+	})
+	if err != nil {
+		resp.Diagnostics.AddError("Error creating organization", err.Error())
+		return
+	}
+
+	var metadataMap types.Map
+	if len(org.Metadata) > 0 {
+		var diags diag.Diagnostics
+		metadataMap, diags = types.MapValueFrom(ctx, types.StringType, org.Metadata)
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	} else {
+		metadataMap = types.MapNull(types.StringType)
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &organizationResourceModel{
+		ID:       types.StringValue(org.ID),
+		Name:     types.StringValue(org.Name),
+		Metadata: metadataMap,
+	})...)
+}
+
+func (r *organizationResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var data organizationResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	if r.AdminClient == nil {
+		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+		return
+	}
+
+	org, err := r.AdminClient.GetOrganization(ctx, data.ID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Error reading organization", err.Error())
+		return
+	}
+
+	var metadataMap types.Map
+	if len(org.Metadata) > 0 {
+		var diags diag.Diagnostics
+		metadataMap, diags = types.MapValueFrom(ctx, types.StringType, org.Metadata)
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	} else {
+		metadataMap = types.MapNull(types.StringType)
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &organizationResourceModel{
+		ID:       types.StringValue(org.ID),
+		Name:     types.StringValue(org.Name),
+		Metadata: metadataMap,
+	})...)
+}
+
+func (r *organizationResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var data organizationResourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Get ID from current state (ID is not in config during updates)
+	var currentState organizationResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &currentState)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	orgID := currentState.ID.ValueString()
+
+	metadata := make(map[string]string)
+	if !data.Metadata.IsNull() && !data.Metadata.IsUnknown() {
+		resp.Diagnostics.Append(data.Metadata.ElementsAs(ctx, &metadata, false)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	}
+
+	request := &langfuse.UpdateOrganizationRequest{
+		Name:     data.Name.ValueString(),
+		Metadata: metadata,
+	}
+
+	org, err := r.AdminClient.UpdateOrganization(ctx, orgID, request)
+	if err != nil {
+		resp.Diagnostics.AddError("Error updating organization", err.Error())
+		return
+	}
+
+	var metadataMap types.Map
+	if len(org.Metadata) > 0 {
+		var diags diag.Diagnostics
+		metadataMap, diags = types.MapValueFrom(ctx, types.StringType, org.Metadata)
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	} else {
+		metadataMap = types.MapNull(types.StringType)
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &organizationResourceModel{
+		ID:       types.StringValue(org.ID),
+		Name:     types.StringValue(org.Name),
+		Metadata: metadataMap,
+	})...)
+}
+
+func (r *organizationResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var data organizationResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	err := r.AdminClient.DeleteOrganization(ctx, data.ID.ValueString())
+	// Langfuse deletes projects asynchronously and rejects the organization
+	// delete until that has finished, so retry for a while before giving up.
+	deadline := time.Now().Add(orgDeleteRetryTimeout)
+	for err != nil && strings.Contains(err.Error(), "Cannot delete organization with existing projects") && time.Now().Before(deadline) {
+		select {
+		case <-ctx.Done():
+			resp.Diagnostics.AddError("Error deleting organization", ctx.Err().Error())
+			return
+		case <-time.After(orgDeleteRetryInterval):
+		}
+		err = r.AdminClient.DeleteOrganization(ctx, data.ID.ValueString())
+	}
+	if err != nil {
+		resp.Diagnostics.AddError("Error deleting organization", err.Error())
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &organizationResourceModel{
+		ID:       types.StringValue(""),
+		Name:     types.StringValue(""),
+		Metadata: types.MapNull(types.StringType),
+	})...)
+}
+
+func (r *organizationResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	// Import by organization ID
+	orgID := req.ID
+
+	// Use the GetOrganization API to fetch the organization details
+	org, err := r.AdminClient.GetOrganization(ctx, orgID)
+	if err != nil {
+		resp.Diagnostics.AddError("Error importing organization",
+			"Could not read organization "+orgID+": "+err.Error())
+		return
+	}
+
+	// Convert metadata to the appropriate type
+	var metadataMap types.Map
+	if len(org.Metadata) > 0 {
+		var diags diag.Diagnostics
+		metadataMap, diags = types.MapValueFrom(ctx, types.StringType, org.Metadata)
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	} else {
+		metadataMap = types.MapNull(types.StringType)
+	}
+
+	// Set the imported state
+	resp.Diagnostics.Append(resp.State.Set(ctx, &organizationResourceModel{
+		ID:       types.StringValue(org.ID),
+		Name:     types.StringValue(org.Name),
+		Metadata: metadataMap,
+	})...)
+
+	// Set the ID attribute explicitly (this is a best practice for import)
+	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
